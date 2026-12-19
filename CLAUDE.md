@@ -33,6 +33,10 @@ Put new UI/logic in `:shared/commonMain`; keep `:desktopApp` limited to window/p
 - Serena MCP (LSP-backed symbol search/edit, Kotlin language server) is configured in `.mcp.json`, project config in `.serena/project.yml`. Prefer its symbol tools over grep for navigating Kotlin code. Requires `uv` (`brew install uv`).
 - Project skills in `.claude/skills/` cover Compose Multiplatform, focus/keyboard navigation, state/effects, performance, coroutines/Flow, and `gradle-run`.
 
+## TalkBack submodule
+
+`third_party/talkback` is a shallow submodule of the fork `chris-prenissl/talkback` (upstream: `google/talkback`), tracking `master`. Fresh clone: `git clone --recurse-submodules <url>` or `git submodule update --init --depth 1`. Serena ignores `third_party/**`. Upstream has no adb control hook (only `adb shell dumpsys activity service TalkBackService`); any remote-control receiver must be added in the fork, then bump the submodule pointer here. TalkBack builds via its own `./build.sh` (needs `ANDROID_SDK`), not via this project's Gradle build.
+
 ## Build config notes
 
 - Dependencies and versions are in the version catalog `gradle/libs.versions.toml`; modules use `libs.*` aliases. Root `build.gradle.kts` only declares plugins with `apply false`.
