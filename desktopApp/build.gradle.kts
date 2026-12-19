@@ -1,47 +1,11 @@
+import de.christophprenissl.talkbackdeveloperutil.build.BuildDeveloperTalkbackApk
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import java.util.Properties
-import javax.inject.Inject
 
 plugins {
     alias(libs.plugins.kotlinJvm)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
-}
-
-@CacheableTask
-abstract class BuildDeveloperTalkbackApk @Inject constructor(
-    private val execOperations: ExecOperations,
-) : DefaultTask() {
-    @get:Internal
-    abstract val talkbackDirectory: DirectoryProperty
-
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val sources: ConfigurableFileCollection
-
-    @get:Internal
-    abstract val androidSdkPath: Property<String>
-
-    @get:Nested
-    abstract val javaLauncher: Property<JavaLauncher>
-
-    @get:OutputFile
-    abstract val apk: RegularFileProperty
-
-    @TaskAction
-    fun build() {
-        val directory = talkbackDirectory.get().asFile
-        check(directory.resolve("gradlew").isFile) {
-            "third_party/talkback is empty. Run: git submodule update --init --depth 1"
-        }
-        execOperations.exec {
-            workingDir = directory
-            commandLine("./gradlew", "assemblePhoneDebug", "--console=plain")
-            environment("JAVA_HOME", javaLauncher.get().metadata.installationPath.asFile.absolutePath)
-            environment("ANDROID_HOME", androidSdkPath.get())
-        }
-        check(apk.get().asFile.isFile) { "TalkBack build did not produce ${apk.get().asFile}" }
-    }
 }
 
 val talkbackDirectory = rootProject.layout.projectDirectory.dir("third_party/talkback")
@@ -78,10 +42,16 @@ val buildDeveloperTalkbackApk = tasks.register<BuildDeveloperTalkbackApk>("build
     apk.set(talkbackDirectory.file("build/outputs/apk/phone/debug/talkback-phone-debug.apk"))
 }
 
+evaluationDependsOn(":mcpServer")
+
 tasks.processResources {
     from(buildDeveloperTalkbackApk.map { it.apk }) {
         into("talkback")
         rename { "developer-talkback.apk" }
+    }
+    from(project(":mcpServer").tasks.named("distZip")) {
+        into("talkback")
+        rename { "talkback-mcp.zip" }
     }
 }
 

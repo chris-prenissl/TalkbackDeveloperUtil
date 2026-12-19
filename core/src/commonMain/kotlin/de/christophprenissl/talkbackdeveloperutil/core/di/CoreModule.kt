@@ -7,8 +7,10 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.DeviceR
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.TalkbackRepository
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ConnectDevice
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetMcpServerStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetTalkbackStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallDeveloperTalkback
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallMcpServer
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ObserveSettings
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ReadTalkbackEvents
@@ -34,4 +36,6 @@ fun coreModule(adbPath: String = "adb"): Module = module {
     factory { ObserveSettings(get()) }
     factory { UpdateSettings(get()) }
     factory { ReadTalkbackEvents(get(), get()) }
+    factory { GetMcpServerStatus(get()) }
+    factory { InstallMcpServer(get()) }
 }

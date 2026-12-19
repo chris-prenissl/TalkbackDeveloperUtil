@@ -3,17 +3,21 @@ package de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.AppSettings
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Device
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.McpServerStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.DeveloperApkSource
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.DeviceRepository
+import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.McpServerInstaller
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.SettingsRepository
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.TalkbackRepository
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ConnectDevice
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetMcpServerStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetTalkbackStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallDeveloperTalkback
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallMcpServer
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ObserveSettings
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ResolveDevice
@@ -57,6 +61,25 @@ private class FakeLogExporter(var result: ExportResult = ExportResult.Saved("/ex
     override suspend fun export(suggestedFileName: String, content: String): ExportResult {
         exports += suggestedFileName to content
         return result
+    }
+}
+
+private class FakeMcpInstaller : McpServerInstaller {
+    var installed = false
+
+    override fun status() = McpServerStatus("/mcp/talkback-mcp", installed)
+
+    override suspend fun install(): Outcome<McpServerStatus> {
+        installed = true
+        return Outcome.Success(status())
+    }
+}
+
+private class FakeClipboard : ClipboardWriter {
+    val copied = mutableListOf<String>()
+
+    override fun copy(text: String) {
+        copied += text
     }
 }
 
@@ -112,6 +135,8 @@ class RemoteControlViewModelTest {
     private val talkback = FakeTalkback()
     private val settings = FakeSettings()
     private val exporter = FakeLogExporter()
+    private val mcpInstaller = FakeMcpInstaller()
+    private val clipboard = FakeClipboard()
     private val messages = mutableListOf<String>()
 
     private fun TestScope.createViewModel(): RemoteControlViewModel {
@@ -126,6 +151,9 @@ class RemoteControlViewModelTest {
             observeSettings = ObserveSettings(settings),
             updateSettings = UpdateSettings(settings),
             logExporter = exporter,
+            getMcpServerStatus = GetMcpServerStatus(mcpInstaller),
+            installMcpServer = InstallMcpServer(mcpInstaller),
+            clipboardWriter = clipboard,
             scope = backgroundScope,
         )
         backgroundScope.launch { viewModel.messages.collect { messages += it } }
@@ -300,5 +328,67 @@ class RemoteControlViewModelTest {
         viewModel.onEvent(RemoteControlEvent.ClearHistoryClicked)
 
         assertTrue(viewModel.current.history.isEmpty())
+    }
+
+    @Test
+    fun openingMcpSetupShowsClientsAndInstallState() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onEvent(RemoteControlEvent.McpSetupOpened)
+
+        assertTrue(viewModel.current.mcp.isVisible)
+        assertFalse(viewModel.current.mcp.isInstalled)
+        assertEquals("Install MCP server", viewModel.current.mcp.installLabel)
+        assertEquals(8, viewModel.current.mcp.clients.size)
+        assertTrue(viewModel.current.mcp.clients.all { it.snippet.contains("/mcp/talkback-mcp") })
+    }
+
+    @Test
+    fun installingMcpServerMarksItInstalled() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onEvent(RemoteControlEvent.McpSetupOpened)
+
+        viewModel.onEvent(RemoteControlEvent.InstallMcpServerClicked)
+        runCurrent()
+
+        assertTrue(viewModel.current.mcp.isInstalled)
+        assertFalse(viewModel.current.mcp.isInstalling)
+        assertEquals("Reinstall MCP server", viewModel.current.mcp.installLabel)
+        assertEquals(listOf("MCP server installed."), messages)
+    }
+
+    @Test
+    fun copyBeforeInstallOnlyTellsTheUser() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onEvent(RemoteControlEvent.McpSetupOpened)
+
+        viewModel.onEvent(RemoteControlEvent.CopyMcpConfigClicked("cursor"))
+        runCurrent()
+
+        assertTrue(clipboard.copied.isEmpty())
+        assertEquals(listOf("Install the MCP server first."), messages)
+    }
+
+    @Test
+    fun copyPutsTheClientSnippetOnTheClipboard() = runTest {
+        mcpInstaller.installed = true
+        val viewModel = createViewModel()
+        viewModel.onEvent(RemoteControlEvent.McpSetupOpened)
+
+        viewModel.onEvent(RemoteControlEvent.CopyMcpConfigClicked("claude-code"))
+        runCurrent()
+
+        assertEquals(listOf("claude mcp add --scope user talkback -- '/mcp/talkback-mcp'"), clipboard.copied)
+        assertEquals(listOf("Copied Claude Code config."), messages)
+    }
+
+    @Test
+    fun dismissingHidesTheMcpDialog() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onEvent(RemoteControlEvent.McpSetupOpened)
+
+        viewModel.onEvent(RemoteControlEvent.McpSetupDismissed)
+
+        assertFalse(viewModel.current.mcp.isVisible)
     }
 }

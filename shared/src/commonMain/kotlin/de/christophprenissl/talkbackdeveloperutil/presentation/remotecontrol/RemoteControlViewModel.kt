@@ -6,8 +6,10 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Device
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ConnectDevice
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetMcpServerStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetTalkbackStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallDeveloperTalkback
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallMcpServer
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ObserveSettings
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetDeveloperTalkbackEnabled
@@ -39,6 +41,9 @@ class RemoteControlViewModel(
     private val observeSettings: ObserveSettings,
     private val updateSettings: UpdateSettings,
     private val logExporter: LogExporter,
+    private val getMcpServerStatus: GetMcpServerStatus,
+    private val installMcpServer: InstallMcpServer,
+    private val clipboardWriter: ClipboardWriter,
     private val clock: Clock = Clock.System,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     private val pollInterval: Duration = DEFAULT_POLL_INTERVAL,
@@ -81,6 +86,10 @@ class RemoteControlViewModel(
             is RemoteControlEvent.ApkPathOverrideChanged -> updateSettings { it.copy(apkPathOverride = event.path) }
             RemoteControlEvent.ExportLogClicked -> exportLog()
             RemoteControlEvent.ClearHistoryClicked -> update { copy(history = emptyList()) }
+            RemoteControlEvent.McpSetupOpened -> update { copy(isMcpDialogVisible = true, mcpStatus = getMcpServerStatus()) }
+            RemoteControlEvent.McpSetupDismissed -> update { copy(isMcpDialogVisible = false) }
+            RemoteControlEvent.InstallMcpServerClicked -> installMcp()
+            is RemoteControlEvent.CopyMcpConfigClicked -> copyMcpConfig(event.clientId)
         }
     }
 
@@ -129,6 +138,32 @@ class RemoteControlViewModel(
                 ExportResult.Cancelled -> Unit
             }
         }
+    }
+
+    private fun installMcp() {
+        if (modelState.isMcpInstalling) return
+        update { copy(isMcpInstalling = true) }
+        scope.launch {
+            when (val outcome = installMcpServer()) {
+                is Outcome.Success -> {
+                    update { copy(mcpStatus = outcome.value) }
+                    showMessage("MCP server installed.")
+                }
+                is Outcome.Failure -> showMessage(outcome.message)
+            }
+            update { copy(isMcpInstalling = false) }
+        }
+    }
+
+    private fun copyMcpConfig(clientId: String) {
+        val status = modelState.mcpStatus ?: return
+        if (!status.isInstalled) {
+            showMessage("Install the MCP server first.")
+            return
+        }
+        val client = McpClientConfigs.forLauncher(status.launcherPath).firstOrNull { it.id == clientId } ?: return
+        clipboardWriter.copy(client.snippet)
+        showMessage("Copied ${client.name} config.")
     }
 
     private suspend fun refreshNow() {

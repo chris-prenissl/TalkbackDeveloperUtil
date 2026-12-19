@@ -28,12 +28,30 @@ data class SettingsItem(
     val apkPathOverride: String = "",
 )
 
+data class McpClientItem(
+    val id: String,
+    val name: String,
+    val location: String,
+    val snippet: String,
+    val deepLink: String?,
+)
+
+data class McpSetupItem(
+    val isVisible: Boolean = false,
+    val isInstalled: Boolean = false,
+    val isInstalling: Boolean = false,
+    val launcherPath: String = "",
+    val installLabel: String = "Install MCP server",
+    val clients: List<McpClientItem> = emptyList(),
+)
+
 data class SpokenItem(val id: Long, val at: Instant, val command: TalkbackCommand, val lines: List<String>)
 
 data class RemoteControlViewState(
     val devices: List<DeviceItem> = emptyList(),
     val setup: SetupItem = SetupItem(),
     val settings: SettingsItem = SettingsItem(),
+    val mcp: McpSetupItem = McpSetupItem(),
     val controlsEnabled: Boolean = false,
     val isBusy: Boolean = false,
     val history: List<SpokenItem> = emptyList(),

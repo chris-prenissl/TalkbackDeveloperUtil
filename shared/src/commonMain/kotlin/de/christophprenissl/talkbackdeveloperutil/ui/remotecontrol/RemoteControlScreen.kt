@@ -3,7 +3,6 @@ package de.christophprenissl.talkbackdeveloperutil.ui.remotecontrol
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,14 +29,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol.RemoteControlEvent
 import de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol.RemoteControlViewState
+import de.christophprenissl.talkbackdeveloperutil.ui.theme.Dimens
+import de.christophprenissl.talkbackdeveloperutil.ui.theme.McpIcon
+import de.christophprenissl.talkbackdeveloperutil.ui.theme.Strings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
-private const val WIDE_CONTROLS_WEIGHT = 1.7f
-private val WIDE_LAYOUT_MIN_WIDTH = 840.dp
 
 @Composable
 fun RemoteControlScreen(
@@ -51,6 +50,15 @@ fun RemoteControlScreen(
 
     LaunchedEffect(messages) {
         messages.collect { snackbarHostState.showSnackbar(it) }
+    }
+
+    if (state.mcp.isVisible) {
+        McpSetupDialog(
+            mcp = state.mcp,
+            onInstall = { onEvent(RemoteControlEvent.InstallMcpServerClicked) },
+            onCopy = { onEvent(RemoteControlEvent.CopyMcpConfigClicked(it)) },
+            onDismiss = { onEvent(RemoteControlEvent.McpSetupDismissed) },
+        )
     }
 
     ModalNavigationDrawer(
@@ -87,15 +95,18 @@ private fun RemoteControlContent(
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("TalkBack Remote") },
+                    title = { Text(Strings.App.TITLE) },
                     navigationIcon = {
                         IconButton(onClick = onOpenMenu) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Open menu")
+                            Icon(Icons.Rounded.Menu, contentDescription = Strings.App.OPEN_MENU)
                         }
                     },
                     actions = {
+                        IconButton(onClick = { onEvent(RemoteControlEvent.McpSetupOpened) }) {
+                            Icon(McpIcon, contentDescription = Strings.App.OPEN_MCP_SETUP)
+                        }
                         IconButton(onClick = { onEvent(RemoteControlEvent.RefreshClicked) }) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = "Refresh devices")
+                            Icon(Icons.Rounded.Refresh, contentDescription = Strings.App.REFRESH_DEVICES)
                         }
                     },
                 )
@@ -123,17 +134,17 @@ private fun RemoteControlContent(
                     modifier = modifier,
                 )
             }
-            if (maxWidth >= WIDE_LAYOUT_MIN_WIDTH) {
+            if (maxWidth >= Dimens.WideLayoutMinWidth) {
                 Row(
-                    modifier = Modifier.fillMaxSize().padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxSize().padding(Dimens.ScreenPadding),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.SectionSpacing),
                 ) {
                     Column(
                         modifier = Modifier
-                            .weight(if (showLog) WIDE_CONTROLS_WEIGHT else 1f)
+                            .weight(if (showLog) Dimens.WideControlsWeight else 1f)
                             .fillMaxHeight()
                             .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SectionSpacing),
                     ) {
                         deviceAndSetup()
                         ControlPanel(enabled = state.controlsEnabled, onCommand = { onEvent(RemoteControlEvent.CommandClicked(it)) })
@@ -142,8 +153,8 @@ private fun RemoteControlContent(
                 }
             } else {
                 Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(PaddingValues(12.dp)),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dimens.ScreenPadding),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.SectionSpacing),
                 ) {
                     deviceAndSetup()
                     ControlPanel(enabled = state.controlsEnabled, onCommand = { onEvent(RemoteControlEvent.CommandClicked(it)) })

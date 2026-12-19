@@ -8,6 +8,7 @@ import androidx.compose.ui.window.rememberWindowState
 import de.christophprenissl.talkbackdeveloperutil.core.di.coreModule
 import de.christophprenissl.talkbackdeveloperutil.core.di.jvmPlatformModule
 import de.christophprenissl.talkbackdeveloperutil.presentation.presentationModule
+import de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol.ClipboardWriter
 import de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol.LogExporter
 import org.koin.compose.KoinApplication
 import org.koin.dsl.koinConfiguration
@@ -15,6 +16,7 @@ import org.koin.dsl.module
 
 private val desktopModule = module {
     single<LogExporter> { AwtLogExporter() }
+    single<ClipboardWriter> { AwtClipboardWriter() }
 }
 
 fun main() = application {

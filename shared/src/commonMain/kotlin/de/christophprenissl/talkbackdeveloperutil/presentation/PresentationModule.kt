@@ -17,6 +17,9 @@ val presentationModule: Module = module {
             observeSettings = get(),
             updateSettings = get(),
             logExporter = get(),
+            getMcpServerStatus = get(),
+            installMcpServer = get(),
+            clipboardWriter = get(),
         )
     }
 }

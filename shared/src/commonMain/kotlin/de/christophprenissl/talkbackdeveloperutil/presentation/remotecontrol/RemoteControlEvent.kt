@@ -19,5 +19,13 @@ sealed interface RemoteControlEvent {
 
     data object ExportLogClicked : RemoteControlEvent
 
+    data object McpSetupOpened : RemoteControlEvent
+
+    data object McpSetupDismissed : RemoteControlEvent
+
+    data object InstallMcpServerClicked : RemoteControlEvent
+
+    data class CopyMcpConfigClicked(val clientId: String) : RemoteControlEvent
+
     data object ClearHistoryClicked : RemoteControlEvent
 }

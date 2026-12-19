@@ -4,12 +4,15 @@ import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessResul
 import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessRunner
 import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessStreamer
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.DeveloperApkSource
+import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.McpServerInstaller
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.SettingsRepository
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.TalkbackRepository
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ConnectDevice
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetTalkbackStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallDeveloperTalkback
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetMcpServerStatus
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallMcpServer
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ObserveSettings
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ReadTalkbackEvents
@@ -17,6 +20,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetDevelop
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UpdateSettings
 import de.christophprenissl.talkbackdeveloperutil.core.testing.FakeAdbDevice
 import de.christophprenissl.talkbackdeveloperutil.core.testing.FakeDeveloperApkSource
+import de.christophprenissl.talkbackdeveloperutil.core.testing.FakeMcpServerInstaller
 import de.christophprenissl.talkbackdeveloperutil.core.testing.FakeSettingsRepository
 import kotlinx.coroutines.test.runTest
 import org.koin.dsl.koinApplication
@@ -42,6 +46,7 @@ class CoreModuleTest {
                 single<ProcessStreamer> { FakeAdbDevice() }
                 single<SettingsRepository> { FakeSettingsRepository() }
                 single<DeveloperApkSource> { FakeDeveloperApkSource() }
+                single<McpServerInstaller> { FakeMcpServerInstaller() }
             },
             coreModule(adbPath = "custom-adb"),
         )
@@ -58,6 +63,8 @@ class CoreModuleTest {
         koin.get<InstallDeveloperTalkback>()
         koin.get<ReadTalkbackEvents>()
         koin.get<ObserveSettings>()
+        koin.get<GetMcpServerStatus>()
+        koin.get<InstallMcpServer>()
         koin.get<UpdateSettings>()
     }
 
