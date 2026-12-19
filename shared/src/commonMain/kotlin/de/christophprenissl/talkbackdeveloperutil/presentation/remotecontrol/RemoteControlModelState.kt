@@ -55,6 +55,7 @@ private fun RemoteControlModelState.setupItem(): SetupItem {
         canToggle = hasSelectedDevice && installed && !isBusy,
         installLabel = if (installed) "Update" else "Install",
         canInstall = hasSelectedDevice && !isBusy,
+        canUninstall = hasSelectedDevice && installed && !isBusy,
         apkSource = if (settings.apkPathOverride.isBlank()) BUNDLED_APK_SOURCE else CUSTOM_APK_SOURCE,
     )
 }

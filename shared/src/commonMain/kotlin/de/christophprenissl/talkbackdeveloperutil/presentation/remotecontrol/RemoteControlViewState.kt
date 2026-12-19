@@ -17,6 +17,7 @@ data class SetupItem(
     val canToggle: Boolean = false,
     val installLabel: String = "Install",
     val canInstall: Boolean = false,
+    val canUninstall: Boolean = false,
     val apkSource: String = BUNDLED_APK_SOURCE,
 )
 

@@ -13,6 +13,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallMcp
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ObserveSettings
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetDeveloperTalkbackEnabled
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UninstallDeveloperTalkback
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UpdateSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +39,7 @@ class RemoteControlViewModel(
     private val getStatus: GetTalkbackStatus,
     private val setDeveloperTalkbackEnabled: SetDeveloperTalkbackEnabled,
     private val installDeveloperTalkback: InstallDeveloperTalkback,
+    private val uninstallDeveloperTalkback: UninstallDeveloperTalkback,
     private val observeSettings: ObserveSettings,
     private val updateSettings: UpdateSettings,
     private val logExporter: LogExporter,
@@ -82,6 +84,7 @@ class RemoteControlViewModel(
             is RemoteControlEvent.CommandClicked -> sendCommand(event.command)
             RemoteControlEvent.ToggleDeveloperTalkbackClicked -> toggleDeveloperTalkback()
             RemoteControlEvent.InstallClicked -> installOnDevice()
+            RemoteControlEvent.UninstallClicked -> uninstallFromDevice()
             is RemoteControlEvent.ShowTalkbackLogChanged -> updateSettings { it.copy(showTalkbackLog = event.visible) }
             is RemoteControlEvent.ApkPathOverrideChanged -> updateSettings { it.copy(apkPathOverride = event.path) }
             RemoteControlEvent.ExportLogClicked -> exportLog()
@@ -120,6 +123,15 @@ class RemoteControlViewModel(
         val serial = modelState.selectedSerial ?: return@operate
         when (val outcome = installDeveloperTalkback(serial)) {
             is Outcome.Success -> showMessage("Developer TalkBack installed.")
+            is Outcome.Failure -> showMessage(outcome.message)
+        }
+        reload()
+    }
+
+    private fun uninstallFromDevice() = operate {
+        val serial = modelState.selectedSerial ?: return@operate
+        when (val outcome = uninstallDeveloperTalkback(serial)) {
+            is Outcome.Success -> showMessage("Developer TalkBack uninstalled.")
             is Outcome.Failure -> showMessage(outcome.message)
         }
         reload()

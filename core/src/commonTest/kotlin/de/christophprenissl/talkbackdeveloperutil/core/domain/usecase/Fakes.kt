@@ -66,6 +66,11 @@ class FakeTalkbackRepository(private val scope: CoroutineScope) : TalkbackReposi
         return Outcome.Success(Unit)
     }
 
+    override suspend fun uninstallDeveloperTalkback(serial: String): Outcome<Unit> {
+        calls += "uninstallDeveloperTalkback $serial"
+        return Outcome.Success(Unit)
+    }
+
     override suspend fun installDeveloperTalkback(serial: String, apkPath: String): Outcome<Unit> {
         calls += "installDeveloperTalkback $serial $apkPath"
         return Outcome.Success(Unit)

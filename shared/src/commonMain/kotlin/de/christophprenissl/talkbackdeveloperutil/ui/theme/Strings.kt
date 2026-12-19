@@ -17,6 +17,7 @@ object Strings {
 
     object Setup {
         const val TITLE = "Developer TalkBack"
+        const val UNINSTALL = "Uninstall"
 
         fun installSource(source: String) = "Install source: $source"
     }

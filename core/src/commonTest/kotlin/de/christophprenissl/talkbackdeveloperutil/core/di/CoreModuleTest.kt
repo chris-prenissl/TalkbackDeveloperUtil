@@ -17,6 +17,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ObserveSet
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ReadTalkbackEvents
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetDeveloperTalkbackEnabled
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UninstallDeveloperTalkback
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UpdateSettings
 import de.christophprenissl.talkbackdeveloperutil.core.testing.FakeAdbDevice
 import de.christophprenissl.talkbackdeveloperutil.core.testing.FakeDeveloperApkSource
@@ -65,6 +66,7 @@ class CoreModuleTest {
         koin.get<ObserveSettings>()
         koin.get<GetMcpServerStatus>()
         koin.get<InstallMcpServer>()
+        koin.get<UninstallDeveloperTalkback>()
         koin.get<UpdateSettings>()
     }
 

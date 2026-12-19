@@ -22,6 +22,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ObserveSet
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ResolveDevice
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetDeveloperTalkbackEnabled
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UninstallDeveloperTalkback
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UpdateSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -119,6 +120,11 @@ private class FakeTalkback : TalkbackRepository {
         return Outcome.Success(Unit)
     }
 
+    override suspend fun uninstallDeveloperTalkback(serial: String): Outcome<Unit> {
+        calls += "uninstall $serial"
+        return Outcome.Success(Unit)
+    }
+
     override suspend fun installDeveloperTalkback(serial: String, apkPath: String): Outcome<Unit> {
         calls += "install $apkPath"
         return Outcome.Success(Unit)
@@ -148,6 +154,7 @@ class RemoteControlViewModelTest {
             getStatus = GetTalkbackStatus(resolve, talkback),
             setDeveloperTalkbackEnabled = SetDeveloperTalkbackEnabled(resolve, talkback),
             installDeveloperTalkback = InstallDeveloperTalkback(resolve, talkback, FakeApkSource()),
+            uninstallDeveloperTalkback = UninstallDeveloperTalkback(resolve, talkback),
             observeSettings = ObserveSettings(settings),
             updateSettings = UpdateSettings(settings),
             logExporter = exporter,
@@ -277,7 +284,7 @@ class RemoteControlViewModelTest {
         viewModel.onEvent(RemoteControlEvent.ExportLogClicked)
         runCurrent()
 
-        val (fileName, content) = exporter.exports.single()
+        val [fileName, content] = exporter.exports.single()
         assertTrue(fileName.startsWith("talkback-log-") && fileName.endsWith(".txt"))
         assertTrue(content.contains("| ${TalkbackCommand.Next.wireName} |"))
         assertEquals(listOf("Exported to /exported.txt"), messages)
@@ -390,5 +397,25 @@ class RemoteControlViewModelTest {
         viewModel.onEvent(RemoteControlEvent.McpSetupDismissed)
 
         assertFalse(viewModel.current.mcp.isVisible)
+    }
+
+    @Test
+    fun uninstallRemovesTheDeveloperTalkbackAndReportsSuccess() = runTest {
+        val viewModel = createViewModel()
+        assertTrue(viewModel.current.setup.canUninstall)
+
+        viewModel.onEvent(RemoteControlEvent.UninstallClicked)
+        runCurrent()
+
+        assertTrue("uninstall emulator-5554" in talkback.calls)
+        assertEquals(listOf("Developer TalkBack uninstalled."), messages)
+    }
+
+    @Test
+    fun uninstallIsUnavailableWithoutDevice() = runTest {
+        devices.devices = listOf(Device("phone", null, "unauthorized"))
+        val viewModel = createViewModel()
+
+        assertFalse(viewModel.current.setup.canUninstall)
     }
 }

@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Accessibility
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +27,7 @@ fun SetupPanel(
     setup: SetupItem,
     onToggle: () -> Unit,
     onInstall: () -> Unit,
+    onUninstall: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Panel(modifier = modifier) {
@@ -42,6 +45,10 @@ fun SetupPanel(
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.PanelSpacing)) {
             HelperText(Strings.Setup.installSource(setup.apkSource), modifier = Modifier.weight(1f))
+            OutlinedButton(onClick = onUninstall, enabled = setup.canUninstall) {
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(Dimens.IconSmall))
+                Text(Strings.Setup.UNINSTALL, modifier = Modifier.padding(start = Dimens.ItemSpacing))
+            }
             FilledTonalButton(onClick = onInstall, enabled = setup.canInstall) {
                 Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(Dimens.IconSmall))
                 Text(setup.installLabel, modifier = Modifier.padding(start = Dimens.ItemSpacing))

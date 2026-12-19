@@ -22,4 +22,6 @@ interface TalkbackRepository {
     suspend fun setDeveloperTalkbackEnabled(serial: String, enabled: Boolean): Outcome<Unit>
 
     suspend fun installDeveloperTalkback(serial: String, apkPath: String): Outcome<Unit>
+
+    suspend fun uninstallDeveloperTalkback(serial: String): Outcome<Unit>
 }

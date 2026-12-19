@@ -54,6 +54,9 @@ class AdbTalkbackRepository(
     override suspend fun installDeveloperTalkback(serial: String, apkPath: String): Outcome<Unit> =
         setup(serial).installDeveloperTalkback(apkPath)
 
+    override suspend fun uninstallDeveloperTalkback(serial: String): Outcome<Unit> =
+        setup(serial).uninstallDeveloperTalkback()
+
     override fun close() {
         connections.values.forEach { it.close() }
         connections.clear()

@@ -2,6 +2,8 @@ package de.christophprenissl.talkbackdeveloperutil.core.data.adb
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class AdbClientTest {
     @Test
@@ -15,7 +17,7 @@ class AdbClientTest {
         val devices = AdbClient.parseDevices(out)
         assertEquals(2, devices.size)
         assertEquals("Pixel_8", devices[0].details["model"])
-        assertEquals(true, devices[0].isReady)
-        assertEquals(false, devices[1].isReady)
+        assertTrue(devices[0].isReady)
+        assertFalse(devices[1].isReady)
     }
 }

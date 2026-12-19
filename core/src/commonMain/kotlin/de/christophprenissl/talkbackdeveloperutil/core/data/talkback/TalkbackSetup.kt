@@ -27,6 +27,7 @@ class TalkbackSetup(private val adb: AdbClient) {
         private const val ENABLED_SERVICES_KEY = "enabled_accessibility_services"
         private const val ACCESSIBILITY_ENABLED_KEY = "accessibility_enabled"
         private const val INSTALL_TIMEOUT_MILLIS = 180_000L
+        private const val UNINSTALL_TIMEOUT_MILLIS = 60_000L
     }
 
     suspend fun status(): TalkbackStatus {
@@ -51,6 +52,15 @@ class TalkbackSetup(private val adb: AdbClient) {
         val installed = result.isSuccess && result.stdout.contains("Success")
         return if (installed) Outcome.Success(Unit)
         else Outcome.Failure(result.stderr.ifBlank { result.stdout }.trim().ifBlank { "adb install failed" })
+    }
+
+    suspend fun uninstallDeveloperTalkback(): Outcome<Unit> {
+        val disabled = setDeveloperTalkbackEnabled(false)
+        if (disabled is Outcome.Failure) return disabled
+        val result = adb.execute("uninstall", DEVELOPER_TALKBACK_PACKAGE, timeoutMillis = UNINSTALL_TIMEOUT_MILLIS)
+        val uninstalled = result.isSuccess && result.stdout.contains("Success")
+        return if (uninstalled) Outcome.Success(Unit)
+        else Outcome.Failure(result.stderr.ifBlank { result.stdout }.trim().ifBlank { "adb uninstall failed" })
     }
 
     private suspend fun isDeveloperTalkbackInstalled(): Boolean =

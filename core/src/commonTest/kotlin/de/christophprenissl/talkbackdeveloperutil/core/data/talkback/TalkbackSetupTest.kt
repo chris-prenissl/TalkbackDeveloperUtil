@@ -88,4 +88,22 @@ class TalkbackSetupTest {
         assertEquals(Outcome.Success(Unit), result)
         assertEquals(listOf("adb", "-s", "emu", "install", "-r", "-g", "/tmp/talkback.apk"), runner.rawCommands.single())
     }
+
+    @Test
+    fun uninstallDisablesTheServiceThenRemovesThePackage() = runTest {
+        val runner = SettingsRunner(enabledServices = "$developer:other/Service")
+
+        val result = setup(runner).uninstallDeveloperTalkback()
+
+        assertEquals(Outcome.Success(Unit), result)
+        assertEquals(
+            listOf(
+                "settings get secure enabled_accessibility_services",
+                "settings put secure enabled_accessibility_services other/Service",
+                "settings put secure accessibility_enabled 1",
+            ),
+            runner.shellCommands,
+        )
+        assertEquals(listOf("uninstall", "com.android.talkback"), runner.rawCommands.single().takeLast(2))
+    }
 }

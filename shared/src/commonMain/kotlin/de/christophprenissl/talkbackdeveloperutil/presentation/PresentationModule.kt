@@ -14,6 +14,7 @@ val presentationModule: Module = module {
             getStatus = get(),
             setDeveloperTalkbackEnabled = get(),
             installDeveloperTalkback = get(),
+            uninstallDeveloperTalkback = get(),
             observeSettings = get(),
             updateSettings = get(),
             logExporter = get(),

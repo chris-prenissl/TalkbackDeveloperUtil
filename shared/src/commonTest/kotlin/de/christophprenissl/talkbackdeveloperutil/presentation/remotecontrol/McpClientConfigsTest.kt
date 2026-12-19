@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.test.assertFalse
 
 class McpClientConfigsTest {
     private val launcher = "/Users/me/.talkback/talkback-mcp/bin/talkback-mcp"
@@ -73,7 +74,9 @@ class McpClientConfigsTest {
     fun vsCodeDeepLinkIsPercentEncodedJson() {
         val link = assertNotNull(client("vscode").deepLink)
         assertTrue(link.startsWith("vscode:mcp/install?%7B%22name%22%3A%22talkback%22"))
-        assertTrue(!link.substringAfter('?').contains('"') && !link.substringAfter('?').contains(' '))
+        val query = link.substringAfter('?')
+        assertFalse(query.contains('"'))
+        assertFalse(query.contains(' '))
     }
 
     @Test

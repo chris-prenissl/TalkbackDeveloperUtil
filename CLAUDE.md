@@ -15,7 +15,7 @@ The desktop app is a remote control for TalkBack on adb devices (see Architectur
 - Run desktop app: `./gradlew :desktopApp:run`
 - Run with hot reload: `./gradlew :desktopApp:hotRun --auto`
 - All shared tests: `./gradlew :shared:jvmTest`
-- Single test: `./gradlew :shared:jvmTest --tests "de.christophprenissl.talkbackdeveloperutil.SharedCommonTest"` (append `.methodName` for one method)
+- Single test: `./gradlew :shared:jvmTest --tests "de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol.RemoteControlViewModelTest"` (append `.methodName` for one method)
 - Package installers (Dmg/Msi/Deb): `./gradlew :desktopApp:packageDistributionForCurrentOS`
 
 Hot reload notes:
@@ -37,11 +37,7 @@ Where code goes:
 - Business logic: `:core`.
 - `:desktopApp`: window and packaging concerns only.
 
-Platform abstraction uses `expect`/`actual`:
-
-- `Platform` interface and `expect fun getPlatform()` in `commonMain`.
-- JVM `actual` in `jvmMain/Platform.jvm.kt`.
-- A new target needs one `actual` per target in its source set.
+Platform-specific code uses `expect`/`actual` (none in `:shared` at the moment): put the `expect` in `commonMain` and one `actual` per target in its source set.
 
 ### `:desktopApp`
 
@@ -93,7 +89,7 @@ Dependencies point inward: `data` -> `domain`, never the reverse.
 The APK is not committed. Gradle builds it from the submodule.
 
 - `:desktopApp:buildDeveloperTalkbackApk` is registered in `desktopApp/build.gradle.kts`.
-- Its cacheable task class `BuildDeveloperTalkbackApk` lives in `buildSrc`.
+- Its cacheable task class `BuildDeveloperTalkbackApk` lives in `buildSrc` (package `buildlogic`: a package folder named `build` would be git-ignored by `**/build/`).
 - It runs the submodule's own wrapper (`assemblePhoneDebug`) with:
   - JDK 17 via toolchain.
   - The SDK from `ANDROID_HOME`, the root `local.properties` `sdk.dir`, or `~/Library/Android/sdk`.
@@ -194,10 +190,19 @@ Runtime:
   - Express intent through good names for modules, types, functions and variables.
   - Extract a well-named function instead of explaining a block.
   - Applies to Kotlin here and to code added in the TalkBack fork.
-- After editing Kotlin, read the IDE diagnostics (`mcp__ide__getDiagnostics`) for each touched file and fix warnings and errors before finishing.
-  - Remove unused imports and declarations.
-  - Prefer imports over inline fully-qualified names.
-  - Report any diagnostic left on purpose, with the reason.
+- Remove unused code instead of leaving it behind (see Definition of done).
+
+## Definition of done
+
+Run this as the last step of every task that changed code, before reporting back. It is a task of its own, not optional.
+
+1. Read the IDE diagnostics (`mcp__ide__getDiagnostics`) for each touched file.
+   - If the call times out (it often does), fall back to a clean build with all warnings: `./gradlew clean compileKotlinJvm compileTestKotlinJvm :desktopApp:compileKotlin :mcpServer:compileKotlin :buildSrc:compileKotlin --rerun-tasks --warning-mode all`.
+2. Fix every warning and error. Report any diagnostic left on purpose, with the reason.
+3. Remove unused imports, declarations, strings, dimens and dependencies. Prefer imports over inline fully-qualified names.
+4. Run the tests: `./gradlew :core:jvmTest :shared:jvmTest`.
+5. Check that every new file is not git-ignored (`git status`, `git check-ignore -v <file>`), for example a package folder named `build` is ignored by `**/build/`.
+6. Do not commit. The user commits.
 
 ## Tooling
 

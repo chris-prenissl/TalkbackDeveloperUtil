@@ -123,6 +123,7 @@ private fun RemoteControlContent(
                     setup = state.setup,
                     onToggle = { onEvent(RemoteControlEvent.ToggleDeveloperTalkbackClicked) },
                     onInstall = { onEvent(RemoteControlEvent.InstallClicked) },
+                    onUninstall = { onEvent(RemoteControlEvent.UninstallClicked) },
                 )
             }
             val speechPanel: @Composable (Modifier, Boolean) -> Unit = { modifier, scrollable ->

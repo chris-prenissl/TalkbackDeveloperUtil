@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 private class ScriptedRunner(private val stdout: String, private val exitCode: Int = 0) : ProcessRunner {
     val commands = mutableListOf<List<String>>()
@@ -42,7 +43,7 @@ class TalkbackRemoteTest {
         val [remote, _] = remote("Broadcast completed: result=0")
         val result = remote.send(TalkbackCommand.Next)
         assertIs<Outcome.Failure>(result)
-        assertEquals(true, result.message.contains("enable its accessibility service"))
+        assertTrue(result.message.contains("enable its accessibility service"))
     }
 
     @Test
