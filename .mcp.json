@@ -13,6 +13,12 @@
         "--project-from-cwd"
       ],
       "env": {}
+    },
+    "talkback": {
+      "type": "stdio",
+      "command": "mcpServer/build/install/talkback-mcp/bin/talkback-mcp",
+      "args": [],
+      "env": {}
     }
   }
 }

@@ -28,9 +28,13 @@ Platform abstraction uses `expect`/`actual`: `Platform` interface + `expect fun 
 
 Put new UI/logic in `:shared/commonMain`; keep `:desktopApp` limited to window/packaging concerns.
 
+- `:core` — KMP library (jvm target only, JDK 21) with no UI: adb access (`AdbClient`, `DeviceSelector`) behind the `ProcessRunner` seam (`JvmProcessRunner` in jvmMain), and the client for the TalkBack fork's remote control (`TalkbackRemote`, `TalkbackCommand`, `RemoteEventParser`). `AdbInputBackend` (swipes via `adb input`) is the early stock-TalkBack attempt and does not work as TalkBack gestures; the fork client is the real path.
+- `:mcpServer` — JVM app (JDK 21) exposing `:core` as an MCP stdio server with tools `list_devices`, `talkback_command` (sends the action, returns what TalkBack then speaks) and `talkback_events`. Build with `./gradlew :mcpServer:installDist`; the binary is `mcpServer/build/install/talkback-mcp/bin/talkback-mcp` and is registered as `talkback` in `.mcp.json`. It needs `java` 21 on the PATH: the machine default is 21 (`export JAVA_HOME=$(/usr/libexec/java_home -v 21)` in `~/.zshrc`); a Java 17 default fails with `UnsupportedClassVersionError`. `ADB_PATH` overrides the adb binary. Stdout belongs to the protocol: `Main.kt` points `System.out` at stderr so library log output (kotlin-logging prints a banner) cannot corrupt the stream. The server exits when stdin reaches end of input (the MCP shutdown signal) instead of relying on the SDK's `onClose`, which sometimes never fired and left the process running.
+
 ## Code style
 
 - No comments in code (no KDoc, no inline, no explanatory block comments). Express intent through good names for modules, types, functions and variables; extract a well-named function instead of explaining a block. Applies to Kotlin here and to code added in the TalkBack fork.
+- After editing Kotlin, read the IDE diagnostics (`mcp__ide__getDiagnostics`) for each touched file and fix warnings and errors before finishing. Remove unused imports and declarations. Prefer imports over inline fully-qualified names. Report any diagnostic left on purpose, with the reason.
 
 ## Tooling
 

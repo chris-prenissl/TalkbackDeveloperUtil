@@ -3,6 +3,10 @@ androidx-lifecycle = "2.11.1"
 composeMultiplatform = "1.13.0"
 kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
+kotlinx-serialization = "1.9.0"
+mcp-kotlin = "0.16.0"
+ktor = "3.6.1"
+slf4j = "2.0.20"
 material3 = "1.13.0"
 
 [libraries]
@@ -17,6 +21,10 @@ compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-previ
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlinx-coroutinesCore = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutinesTest = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
+kotlinx-serializationJson = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
+mcp-kotlinServer = { module = "io.modelcontextprotocol:kotlin-sdk-server", version.ref = "mcp-kotlin" }
+ktor-bom = { module = "io.ktor:ktor-bom", version.ref = "ktor" }
+slf4j-simple = { module = "org.slf4j:slf4j-simple", version.ref = "slf4j" }
 kotlinx-coroutinesSwing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
 
 [plugins]

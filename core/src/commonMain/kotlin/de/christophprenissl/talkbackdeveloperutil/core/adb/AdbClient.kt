@@ -23,6 +23,8 @@ class AdbClient(
             }
         }
 
+    fun forDevice(deviceSerial: String): AdbClient = AdbClient(runner, adbPath, deviceSerial)
+
     suspend fun shell(command: String, timeoutMillis: Long = 10_000): ProcessResult =
         runner.run(base() + listOf("shell", command), timeoutMillis)
 

@@ -1,0 +1,69 @@
+package de.christophprenissl.talkbackdeveloperutil.mcp
+
+import de.christophprenissl.talkbackdeveloperutil.core.remote.TalkbackCommand
+import io.modelcontextprotocol.kotlin.sdk.server.Server
+import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
+import io.modelcontextprotocol.kotlin.sdk.types.Implementation
+import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
+import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
+import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
+
+fun createTalkbackServer(tools: TalkbackTools): Server {
+    val server = Server(
+        Implementation(name = "talkback-developer-util", version = "0.1.0"),
+        ServerOptions(capabilities = ServerCapabilities(tools = ServerCapabilities.Tools(listChanged = false))),
+    )
+    server.addTool(
+        name = "list_devices",
+        description = "List adb devices and emulators with their state and model.",
+        inputSchema = ToolSchema(properties = buildJsonObject {}),
+        toolAnnotations = ToolAnnotations(readOnlyHint = true),
+    ) { tools.listDevices() }
+    server.addTool(
+        name = "talkback_command",
+        description = "Perform a TalkBack screen reader action on the device, like the matching gesture, " +
+            "and return what TalkBack speaks in response. Scroll commands are named by finger direction: " +
+            "scroll_up moves the list forward, scroll_down back toward the top.",
+        inputSchema = ToolSchema(
+            properties = buildJsonObject {
+                putJsonObject("command") {
+                    put("type", "string")
+                    put("description", "The TalkBack action to perform.")
+                    put("enum", JsonArray(TalkbackCommand.entries.map { JsonPrimitive(it.wireName) }))
+                }
+                serialProperty()
+                putJsonObject("wait_ms") {
+                    put("type", "integer")
+                    put("description", "Longest time to wait for speech after the command, default ${TalkbackTools.DEFAULT_WAIT_MILLIS}. Returns earlier once speech has settled.")
+                }
+            },
+            required = listOf("command"),
+        ),
+    ) { request -> tools.sendCommand(request.arguments) }
+    server.addTool(
+        name = "talkback_events",
+        description = "Read the buffered TalkBack output: spoken text and handled commands, oldest first.",
+        inputSchema = ToolSchema(
+            properties = buildJsonObject {
+                serialProperty()
+                putJsonObject("clear") {
+                    put("type", "boolean")
+                    put("description", "Empty the buffer after reading.")
+                }
+            },
+        ),
+    ) { request -> tools.readEvents(request.arguments) }
+    return server
+}
+
+private fun kotlinx.serialization.json.JsonObjectBuilder.serialProperty() {
+    putJsonObject("serial") {
+        put("type", "string")
+        put("description", "adb serial; optional when exactly one device is connected.")
+    }
+}
