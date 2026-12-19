@@ -28,10 +28,11 @@ import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.ui.graphics.vector.ImageVector
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
+import de.christophprenissl.talkbackdeveloperutil.ui.theme.Strings
 
 val commandGroups: List<CommandGroup> = listOf(
     CommandGroup(
-        "Navigate",
+        Strings.Commands.NAVIGATE,
         listOf(
             TalkbackCommand.Previous,
             TalkbackCommand.Next,
@@ -40,7 +41,7 @@ val commandGroups: List<CommandGroup> = listOf(
         ),
     ),
     CommandGroup(
-        "System",
+        Strings.Commands.SYSTEM,
         listOf(
             TalkbackCommand.Back,
             TalkbackCommand.Home,
@@ -50,7 +51,7 @@ val commandGroups: List<CommandGroup> = listOf(
         ),
     ),
     CommandGroup(
-        "Scroll",
+        Strings.Commands.SCROLL,
         listOf(
             TalkbackCommand.ScrollUp,
             TalkbackCommand.ScrollDown,
@@ -61,7 +62,7 @@ val commandGroups: List<CommandGroup> = listOf(
         ),
     ),
     CommandGroup(
-        "Jump",
+        Strings.Commands.JUMP,
         listOf(
             TalkbackCommand.FirstInScreen,
             TalkbackCommand.LastInScreen,
@@ -72,7 +73,7 @@ val commandGroups: List<CommandGroup> = listOf(
         ),
     ),
     CommandGroup(
-        "Read",
+        Strings.Commands.READ,
         listOf(
             TalkbackCommand.PreviousGranularity,
             TalkbackCommand.NextGranularity,
@@ -86,30 +87,33 @@ data class CommandPresentation(val label: String, val description: String, val i
 
 data class CommandGroup(val title: String, val commands: List<TalkbackCommand>)
 
-fun TalkbackCommand.presentation(): CommandPresentation = when (this) {
-    TalkbackCommand.Next -> CommandPresentation("Next", "Move focus to the next item", Icons.Rounded.SkipNext)
-    TalkbackCommand.Previous -> CommandPresentation("Previous", "Move focus to the previous item", Icons.Rounded.SkipPrevious)
-    TalkbackCommand.Activate -> CommandPresentation("Activate", "Double tap the focused item", Icons.Rounded.TouchApp)
-    TalkbackCommand.LongActivate -> CommandPresentation("Long press", "Double tap and hold the focused item", Icons.Rounded.AdsClick)
-    TalkbackCommand.Back -> CommandPresentation("Back", "System back", Icons.AutoMirrored.Rounded.ArrowBack)
-    TalkbackCommand.Home -> CommandPresentation("Home", "Go to the home screen", Icons.Rounded.Home)
-    TalkbackCommand.Overview -> CommandPresentation("Recents", "Open the recent apps overview", Icons.Rounded.ViewCarousel)
-    TalkbackCommand.Notifications -> CommandPresentation("Notifications", "Open the notification shade", Icons.Rounded.Notifications)
-    TalkbackCommand.QuickSettings -> CommandPresentation("Quick settings", "Open quick settings", Icons.Rounded.Tune)
-    TalkbackCommand.ScrollUp -> CommandPresentation("Scroll up", "Finger moves up: the list moves forward", Icons.Rounded.ArrowUpward)
-    TalkbackCommand.ScrollDown -> CommandPresentation("Scroll down", "Finger moves down: the list moves back toward the top", Icons.Rounded.ArrowDownward)
-    TalkbackCommand.ScrollLeft -> CommandPresentation("Scroll left", "Finger moves left", Icons.AutoMirrored.Rounded.KeyboardArrowLeft)
-    TalkbackCommand.ScrollRight -> CommandPresentation("Scroll right", "Finger moves right", Icons.AutoMirrored.Rounded.KeyboardArrowRight)
-    TalkbackCommand.PageForward -> CommandPresentation("Page forward", "Scroll one page forward", Icons.Rounded.KeyboardDoubleArrowDown)
-    TalkbackCommand.PageBack -> CommandPresentation("Page back", "Scroll one page back", Icons.Rounded.KeyboardDoubleArrowUp)
-    TalkbackCommand.FirstInScreen -> CommandPresentation("First item", "Focus the first item on screen", Icons.Rounded.VerticalAlignTop)
-    TalkbackCommand.LastInScreen -> CommandPresentation("Last item", "Focus the last item on screen", Icons.Rounded.VerticalAlignBottom)
-    TalkbackCommand.NextContainer -> CommandPresentation("Next section", "Jump to the next container", Icons.Rounded.FastForward)
-    TalkbackCommand.PreviousContainer -> CommandPresentation("Previous section", "Jump to the previous container", Icons.Rounded.FastRewind)
-    TalkbackCommand.NextWindow -> CommandPresentation("Next window", "Move to the next window", Icons.Rounded.ArrowCircleRight)
-    TalkbackCommand.PreviousWindow -> CommandPresentation("Previous window", "Move to the previous window", Icons.Rounded.ArrowCircleLeft)
-    TalkbackCommand.NextGranularity -> CommandPresentation("Next unit", "Next reading granularity", Icons.Rounded.ExpandMore)
-    TalkbackCommand.PreviousGranularity -> CommandPresentation("Previous unit", "Previous reading granularity", Icons.Rounded.ExpandLess)
-    TalkbackCommand.ReadFromTop -> CommandPresentation("Read from top", "Read the screen from the top", Icons.Rounded.PlayCircle)
-    TalkbackCommand.ReadFromCurrent -> CommandPresentation("Read from here", "Read from the focused item", Icons.Rounded.PlayArrow)
+fun TalkbackCommand.presentation(): CommandPresentation =
+    CommandPresentation(Strings.Commands.label(this), Strings.Commands.description(this), icon())
+
+private fun TalkbackCommand.icon(): ImageVector = when (this) {
+    TalkbackCommand.Next -> Icons.Rounded.SkipNext
+    TalkbackCommand.Previous -> Icons.Rounded.SkipPrevious
+    TalkbackCommand.Activate -> Icons.Rounded.TouchApp
+    TalkbackCommand.LongActivate -> Icons.Rounded.AdsClick
+    TalkbackCommand.Back -> Icons.AutoMirrored.Rounded.ArrowBack
+    TalkbackCommand.Home -> Icons.Rounded.Home
+    TalkbackCommand.Overview -> Icons.Rounded.ViewCarousel
+    TalkbackCommand.Notifications -> Icons.Rounded.Notifications
+    TalkbackCommand.QuickSettings -> Icons.Rounded.Tune
+    TalkbackCommand.ScrollUp -> Icons.Rounded.ArrowUpward
+    TalkbackCommand.ScrollDown -> Icons.Rounded.ArrowDownward
+    TalkbackCommand.ScrollLeft -> Icons.AutoMirrored.Rounded.KeyboardArrowLeft
+    TalkbackCommand.ScrollRight -> Icons.AutoMirrored.Rounded.KeyboardArrowRight
+    TalkbackCommand.PageForward -> Icons.Rounded.KeyboardDoubleArrowDown
+    TalkbackCommand.PageBack -> Icons.Rounded.KeyboardDoubleArrowUp
+    TalkbackCommand.FirstInScreen -> Icons.Rounded.VerticalAlignTop
+    TalkbackCommand.LastInScreen -> Icons.Rounded.VerticalAlignBottom
+    TalkbackCommand.NextContainer -> Icons.Rounded.FastForward
+    TalkbackCommand.PreviousContainer -> Icons.Rounded.FastRewind
+    TalkbackCommand.NextWindow -> Icons.Rounded.ArrowCircleRight
+    TalkbackCommand.PreviousWindow -> Icons.Rounded.ArrowCircleLeft
+    TalkbackCommand.NextGranularity -> Icons.Rounded.ExpandMore
+    TalkbackCommand.PreviousGranularity -> Icons.Rounded.ExpandLess
+    TalkbackCommand.ReadFromTop -> Icons.Rounded.PlayCircle
+    TalkbackCommand.ReadFromCurrent -> Icons.Rounded.PlayArrow
 }

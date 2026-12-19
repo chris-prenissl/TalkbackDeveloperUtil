@@ -18,8 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol.SettingsItem
+import de.christophprenissl.talkbackdeveloperutil.ui.theme.Dimens
+import de.christophprenissl.talkbackdeveloperutil.ui.theme.Strings
 
 @Composable
 fun SettingsDrawer(
@@ -29,34 +30,33 @@ fun SettingsDrawer(
     onExportLog: () -> Unit,
 ) {
     ModalDrawerSheet {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("Settings", style = MaterialTheme.typography.titleLarge)
+        Column(
+            modifier = Modifier.padding(Dimens.PanelPadding),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SectionSpacing),
+        ) {
+            Text(Strings.Settings.TITLE, style = MaterialTheme.typography.titleLarge)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.PanelSpacing),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Show TalkBack log", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        "Hiding it keeps recording, so you can still export.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Text(Strings.Settings.SHOW_LOG, style = MaterialTheme.typography.bodyLarge)
+                    HelperText(Strings.Settings.SHOW_LOG_HINT)
                 }
                 Switch(checked = settings.showTalkbackLog, onCheckedChange = onShowTalkbackLogChange)
             }
             OutlinedTextField(
                 value = settings.apkPathOverride,
                 onValueChange = onApkPathOverrideChange,
-                label = { Text("Custom developer APK") },
-                supportingText = { Text("Leave empty to install the bundled build.") },
+                label = { Text(Strings.Settings.CUSTOM_APK_LABEL) },
+                supportingText = { Text(Strings.Settings.CUSTOM_APK_HINT) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             HorizontalDivider()
             NavigationDrawerItem(
-                label = { Text("Export TalkBack log") },
+                label = { Text(Strings.Settings.EXPORT_LOG) },
                 icon = { Icon(Icons.Rounded.FileDownload, contentDescription = null) },
                 selected = false,
                 onClick = onExportLog,

@@ -141,7 +141,7 @@ private fun RemoteControlContent(
                 ) {
                     Column(
                         modifier = Modifier
-                            .weight(if (showLog) Dimens.WideControlsWeight else 1f)
+                            .weight(if (showLog) Dimens.WIDE_CONTROLS_WEIGHT else 1f)
                             .fillMaxHeight()
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(Dimens.SectionSpacing),
