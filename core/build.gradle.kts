@@ -5,6 +5,7 @@ plugins {
 kotlin {
     jvmToolchain(21)
     jvm()
+    compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutinesCore)

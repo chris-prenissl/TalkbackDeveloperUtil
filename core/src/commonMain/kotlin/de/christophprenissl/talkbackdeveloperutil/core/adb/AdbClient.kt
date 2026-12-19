@@ -28,6 +28,9 @@ class AdbClient(
     suspend fun shell(command: String, timeoutMillis: Long = 10_000): ProcessResult =
         runner.run(base() + listOf("shell", command), timeoutMillis)
 
+    suspend fun execute(vararg arguments: String, timeoutMillis: Long = 10_000): ProcessResult =
+        runner.run(base() + arguments, timeoutMillis)
+
     suspend fun devices(): List<AdbDevice> {
         val result = runner.run(listOf(adbPath, "devices", "-l"))
         return if (result.isSuccess) parseDevices(result.stdout) else emptyList()

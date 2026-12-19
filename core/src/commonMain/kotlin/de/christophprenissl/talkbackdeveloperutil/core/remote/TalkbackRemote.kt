@@ -62,7 +62,7 @@ class TalkbackRemote(private val adb: AdbClient) {
         private const val RESULT_OK = -1
         private const val RESULT_NO_RECEIVER = 0
         private const val NO_RECEIVER_MESSAGE =
-            "No receiver answered. Install the TalkBack fork debug APK and enable its accessibility service."
+            "No receiver answered. Install the developer TalkBack debug APK and enable its accessibility service."
         private val BROADCAST_REPLY = Regex("""result=(-?\d+)(?:, data="([^"]*)")?""")
     }
 }

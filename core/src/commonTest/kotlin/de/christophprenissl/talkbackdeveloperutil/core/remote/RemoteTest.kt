@@ -53,7 +53,7 @@ class RemoteTest {
     }
 
     @Test
-    fun noReceiverMeansForkIsNotRunning() = runTest {
+    fun noReceiverMeansDeveloperTalkbackIsNotRunning() = runTest {
         val [remote, _] = remote("Broadcast completed: result=0")
         val result = remote.send(TalkbackCommand.Next)
         assertIs<CommandResult.Failure>(result)

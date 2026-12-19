@@ -8,6 +8,7 @@ plugins {
 
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":core"))
 
     implementation(libs.compose.ui)
     implementation(libs.kotlinx.coroutinesSwing)
@@ -18,6 +19,7 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "de.christophprenissl.talkbackdeveloperutil.MainKt"
+        jvmArgs("--enable-native-access=ALL-UNNAMED")
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)

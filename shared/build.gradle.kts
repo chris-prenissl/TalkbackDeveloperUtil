@@ -6,8 +6,12 @@ plugins {
 
 kotlin {
     jvm()
+    compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
     sourceSets {
         commonMain.dependencies {
+            implementation(project(":core"))
+            implementation(libs.kotlinx.coroutinesCore)
+            implementation(libs.compose.materialIconsExtended)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
@@ -19,6 +23,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutinesTest)
         }
     }
 }
