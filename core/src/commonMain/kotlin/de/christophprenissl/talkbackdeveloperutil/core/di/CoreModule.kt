@@ -9,10 +9,12 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ConnectDev
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetTalkbackStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallDeveloperTalkback
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ObserveSettings
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ReadTalkbackEvents
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ResolveDevice
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetDeveloperTalkbackEnabled
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UpdateSettings
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import org.koin.dsl.onClose
@@ -28,6 +30,8 @@ fun coreModule(adbPath: String = "adb"): Module = module {
     factory { PerformTalkbackCommand(get(), get()) }
     factory { GetTalkbackStatus(get(), get()) }
     factory { SetDeveloperTalkbackEnabled(get(), get()) }
-    factory { InstallDeveloperTalkback(get(), get()) }
+    factory { InstallDeveloperTalkback(get(), get(), get()) }
+    factory { ObserveSettings(get()) }
+    factory { UpdateSettings(get()) }
     factory { ReadTalkbackEvents(get(), get()) }
 }

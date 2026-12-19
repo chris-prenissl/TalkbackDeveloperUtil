@@ -1,5 +1,6 @@
 package de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol
 
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.AppSettings
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Device
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackStatus
 
@@ -11,7 +12,7 @@ internal data class RemoteControlModelState(
     val status: TalkbackStatus? = null,
     val pendingOperations: Int = 0,
     val history: List<SpokenItem> = emptyList(),
-    val apkPath: String = "",
+    val settings: AppSettings = AppSettings(),
 ) {
     val isBusy: Boolean get() = pendingOperations > 0
     val hasSelectedDevice: Boolean get() = selectedSerial != null
@@ -21,7 +22,7 @@ internal fun RemoteControlModelState.toViewState(): RemoteControlViewState =
     RemoteControlViewState(
         devices = devices.map { it.toItem(selectedSerial) },
         setup = setupItem(),
-        apkPath = apkPath,
+        settings = SettingsItem(settings.showTalkbackLog, settings.apkPathOverride),
         controlsEnabled = hasSelectedDevice,
         isBusy = isBusy,
         history = history,
@@ -34,7 +35,8 @@ private fun RemoteControlModelState.setupItem(): SetupItem {
         isDeveloperTalkbackOn = status?.developerTalkbackEnabled == true,
         canToggle = hasSelectedDevice && installed && !isBusy,
         installLabel = if (installed) "Update" else "Install",
-        canInstall = hasSelectedDevice && apkPath.isNotBlank() && !isBusy,
+        canInstall = hasSelectedDevice && !isBusy,
+        apkSource = if (settings.apkPathOverride.isBlank()) BUNDLED_APK_SOURCE else CUSTOM_APK_SOURCE,
     )
 }
 

@@ -5,7 +5,7 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
-fun presentationModule(defaultApkPath: String): Module = module {
+val presentationModule: Module = module {
     viewModel {
         RemoteControlViewModel(
             getDevices = get(),
@@ -14,7 +14,9 @@ fun presentationModule(defaultApkPath: String): Module = module {
             getStatus = get(),
             setDeveloperTalkbackEnabled = get(),
             installDeveloperTalkback = get(),
-            defaultApkPath = defaultApkPath,
+            observeSettings = get(),
+            updateSettings = get(),
+            logExporter = get(),
         )
     }
 }

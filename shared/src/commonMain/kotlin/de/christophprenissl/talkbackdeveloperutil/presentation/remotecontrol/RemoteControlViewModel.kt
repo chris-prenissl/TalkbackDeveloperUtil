@@ -8,8 +8,10 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ConnectDev
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetTalkbackStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallDeveloperTalkback
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ObserveSettings
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetDeveloperTalkbackEnabled
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UpdateSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +25,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -33,7 +36,10 @@ class RemoteControlViewModel(
     private val getStatus: GetTalkbackStatus,
     private val setDeveloperTalkbackEnabled: SetDeveloperTalkbackEnabled,
     private val installDeveloperTalkback: InstallDeveloperTalkback,
-    defaultApkPath: String,
+    private val observeSettings: ObserveSettings,
+    private val updateSettings: UpdateSettings,
+    private val logExporter: LogExporter,
+    private val clock: Clock = Clock.System,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     private val pollInterval: Duration = DEFAULT_POLL_INTERVAL,
 ) : ViewModel(scope) {
@@ -42,7 +48,7 @@ class RemoteControlViewModel(
         val DEFAULT_POLL_INTERVAL = 3.seconds
     }
 
-    private var modelState = RemoteControlModelState(apkPath = defaultApkPath)
+    private var modelState = RemoteControlModelState()
     private var nextEntryId = 0L
     private var connectedSerial: String? = null
     private val operationLock = Mutex()
@@ -53,6 +59,9 @@ class RemoteControlViewModel(
     val messages: Flow<String> = messageChannel.receiveAsFlow()
 
     init {
+        scope.launch {
+            observeSettings().collect { settings -> update { copy(settings = settings) } }
+        }
         scope.launch {
             while (true) {
                 refreshNow()
@@ -67,8 +76,10 @@ class RemoteControlViewModel(
             is RemoteControlEvent.DeviceSelected -> selectDevice(event.serial)
             is RemoteControlEvent.CommandClicked -> sendCommand(event.command)
             RemoteControlEvent.ToggleDeveloperTalkbackClicked -> toggleDeveloperTalkback()
-            RemoteControlEvent.InstallClicked -> installDeveloperTalkback()
-            is RemoteControlEvent.ApkPathChanged -> update { copy(apkPath = event.path) }
+            RemoteControlEvent.InstallClicked -> installOnDevice()
+            is RemoteControlEvent.ShowTalkbackLogChanged -> updateSettings { it.copy(showTalkbackLog = event.visible) }
+            is RemoteControlEvent.ApkPathOverrideChanged -> updateSettings { it.copy(apkPathOverride = event.path) }
+            RemoteControlEvent.ExportLogClicked -> exportLog()
             RemoteControlEvent.ClearHistoryClicked -> update { copy(history = emptyList()) }
         }
     }
@@ -96,13 +107,28 @@ class RemoteControlViewModel(
         reload()
     }
 
-    private fun installDeveloperTalkback() = operate {
+    private fun installOnDevice() = operate {
         val serial = modelState.selectedSerial ?: return@operate
-        when (val outcome = installDeveloperTalkback(modelState.apkPath.trim(), serial)) {
+        when (val outcome = installDeveloperTalkback(serial)) {
             is Outcome.Success -> showMessage("Developer TalkBack installed.")
             is Outcome.Failure -> showMessage(outcome.message)
         }
         reload()
+    }
+
+    private fun exportLog() {
+        if (modelState.history.isEmpty()) {
+            showMessage("Nothing to export yet.")
+            return
+        }
+        scope.launch {
+            val fileName = "talkback-log-${clock.now().toString().substringBefore('.').replace(':', '-')}.txt"
+            when (val result = logExporter.export(fileName, TalkbackLogFormatter.format(modelState.history))) {
+                is ExportResult.Saved -> showMessage("Exported to ${result.path}")
+                is ExportResult.Failed -> showMessage(result.message)
+                ExportResult.Cancelled -> Unit
+            }
+        }
     }
 
     private suspend fun refreshNow() {
@@ -136,7 +162,7 @@ class RemoteControlViewModel(
     }
 
     private fun recordSpeech(command: TalkbackCommand, lines: List<String>) {
-        val entry = SpokenItem(nextEntryId++, command, lines)
+        val entry = SpokenItem(nextEntryId++, clock.now(), command, lines)
         update { copy(history = (listOf(entry) + history).take(HISTORY_LIMIT)) }
     }
 

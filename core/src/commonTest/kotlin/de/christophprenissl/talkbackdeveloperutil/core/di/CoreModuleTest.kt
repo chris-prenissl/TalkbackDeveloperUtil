@@ -3,15 +3,21 @@ package de.christophprenissl.talkbackdeveloperutil.core.di
 import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessResult
 import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessRunner
 import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessStreamer
+import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.DeveloperApkSource
+import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.SettingsRepository
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.TalkbackRepository
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ConnectDevice
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetTalkbackStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallDeveloperTalkback
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ObserveSettings
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ReadTalkbackEvents
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetDeveloperTalkbackEnabled
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UpdateSettings
 import de.christophprenissl.talkbackdeveloperutil.core.testing.FakeAdbDevice
+import de.christophprenissl.talkbackdeveloperutil.core.testing.FakeDeveloperApkSource
+import de.christophprenissl.talkbackdeveloperutil.core.testing.FakeSettingsRepository
 import kotlinx.coroutines.test.runTest
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -34,6 +40,8 @@ class CoreModuleTest {
             module {
                 single<ProcessRunner> { runner }
                 single<ProcessStreamer> { FakeAdbDevice() }
+                single<SettingsRepository> { FakeSettingsRepository() }
+                single<DeveloperApkSource> { FakeDeveloperApkSource() }
             },
             coreModule(adbPath = "custom-adb"),
         )
@@ -49,6 +57,8 @@ class CoreModuleTest {
         koin.get<SetDeveloperTalkbackEnabled>()
         koin.get<InstallDeveloperTalkback>()
         koin.get<ReadTalkbackEvents>()
+        koin.get<ObserveSettings>()
+        koin.get<UpdateSettings>()
     }
 
     @Test

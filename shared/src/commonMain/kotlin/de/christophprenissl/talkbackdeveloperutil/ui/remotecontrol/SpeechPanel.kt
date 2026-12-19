@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.foundation.background
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,6 +35,7 @@ private const val NARROW_HISTORY_COUNT = 5
 fun SpeechPanel(
     history: List<SpokenItem>,
     onClear: () -> Unit,
+    onExport: () -> Unit,
     modifier: Modifier = Modifier,
     scrollable: Boolean = false,
 ) {
@@ -41,6 +43,9 @@ fun SpeechPanel(
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("What TalkBack says", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                IconButton(onClick = onExport, enabled = history.isNotEmpty()) {
+                    Icon(Icons.Rounded.FileDownload, contentDescription = "Export log")
+                }
                 IconButton(onClick = onClear, enabled = history.isNotEmpty()) {
                     Icon(Icons.Rounded.DeleteSweep, contentDescription = "Clear history")
                 }

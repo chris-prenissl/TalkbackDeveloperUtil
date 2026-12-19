@@ -13,7 +13,11 @@ sealed interface RemoteControlEvent {
 
     data object InstallClicked : RemoteControlEvent
 
-    data class ApkPathChanged(val path: String) : RemoteControlEvent
+    data class ShowTalkbackLogChanged(val visible: Boolean) : RemoteControlEvent
+
+    data class ApkPathOverrideChanged(val path: String) : RemoteControlEvent
+
+    data object ExportLogClicked : RemoteControlEvent
 
     data object ClearHistoryClicked : RemoteControlEvent
 }

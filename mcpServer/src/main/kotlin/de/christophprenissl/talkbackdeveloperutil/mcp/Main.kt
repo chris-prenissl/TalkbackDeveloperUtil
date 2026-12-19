@@ -1,7 +1,7 @@
 package de.christophprenissl.talkbackdeveloperutil.mcp
 
 import de.christophprenissl.talkbackdeveloperutil.core.di.coreModule
-import de.christophprenissl.talkbackdeveloperutil.core.di.jvmProcessModule
+import de.christophprenissl.talkbackdeveloperutil.core.di.jvmPlatformModule
 import io.ktor.utils.io.streams.asInput
 import io.modelcontextprotocol.kotlin.sdk.server.StdioServerTransport
 import kotlinx.coroutines.CompletableDeferred
@@ -21,7 +21,7 @@ fun main() {
     val protocolOutput = System.out
     System.setOut(System.err)
     val adbPath = System.getenv("ADB_PATH") ?: "adb"
-    val koin = startKoin { modules(jvmProcessModule, coreModule(adbPath), mcpModule) }.koin
+    val koin = startKoin { modules(jvmPlatformModule, coreModule(adbPath), mcpModule) }.koin
     val server = createTalkbackServer(koin.get<TalkbackTools>())
     val shutdownRequested = CompletableDeferred<Unit>()
     val transport = StdioServerTransport(
