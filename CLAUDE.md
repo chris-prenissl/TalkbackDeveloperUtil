@@ -47,6 +47,10 @@ Remote control protocol (fork branch `main`, debuggable APKs only, package `com.
 
 Building TalkBack: its Gradle build needs AGP 8.11 and therefore Gradle 8.14 (not the system Gradle 9.x); the clone has its own wrapper. `ANDROID_HOME=~/Library/Android/sdk JAVA_HOME=<JDK 17> ./gradlew assemblePhoneDebug` in the clone. Its `applicationId` is `com.android.talkback`, so it installs next to the stock `com.google.android.marvin.talkback` without a signature clash.
 
+Native code is built with NDK 28.2.13676358 (declared once in the fork's `shared.gradle`, must be installed) so arm64 libraries are 16 KB page aligned, which 16 KB emulator images and Play require. Check with `llvm-readelf -lW <lib>`: every `LOAD` segment should show `0x4000`. The 32-bit `armeabi-v7a` libraries stay 4 KB aligned.
+
+Emulator notes: after installing a fresh build TalkBack opens a one-time tutorial and permission prompts that cover the screen. Dismiss the tutorial with the `back` command and run `adb shell pm grant com.android.talkback android.permission.POST_NOTIFICATIONS` and `android.permission.READ_PHONE_STATE`. Scroll commands are named by finger direction: `scroll_up` moves the list forward, `scroll_down` back toward the top; `page_forward`/`page_back` are unambiguous.
+
 ## Build config notes
 
 - Dependencies and versions are in the version catalog `gradle/libs.versions.toml`; modules use `libs.*` aliases. Root `build.gradle.kts` only declares plugins with `apply false`.
