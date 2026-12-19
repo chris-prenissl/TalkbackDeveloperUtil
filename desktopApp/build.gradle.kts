@@ -110,7 +110,8 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "de.christophprenissl.talkbackdeveloperutil"
-            packageVersion = "1.0.0"
+            packageVersion = providers.gradleProperty("appVersion").getOrElse("1.0.0")
+            modules("java.prefs", "jdk.unsupported")
         }
     }
 }
