@@ -26,7 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol.RemoteControlContract
+import de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol.RemoteControlEvent
 import de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol.RemoteControlViewState
 import kotlinx.coroutines.flow.Flow
 
@@ -37,7 +37,7 @@ private val WIDE_LAYOUT_MIN_WIDTH = 840.dp
 fun RemoteControlScreen(
     state: RemoteControlViewState,
     messages: Flow<String>,
-    presenter: RemoteControlContract.Presenter,
+    onEvent: (RemoteControlEvent) -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -51,7 +51,7 @@ fun RemoteControlScreen(
                 TopAppBar(
                     title = { Text("TalkBack Remote") },
                     actions = {
-                        IconButton(onClick = presenter::onRefreshClicked) {
+                        IconButton(onClick = { onEvent(RemoteControlEvent.RefreshClicked) }) {
                             Icon(Icons.Rounded.Refresh, contentDescription = "Refresh devices")
                         }
                     },
@@ -63,13 +63,13 @@ fun RemoteControlScreen(
     ) { padding ->
         BoxWithConstraints(modifier = Modifier.padding(padding).fillMaxSize()) {
             val deviceAndSetup: @Composable () -> Unit = {
-                DevicePanel(state.devices, onSelect = presenter::onDeviceSelected)
+                DevicePanel(state.devices, onSelect = { onEvent(RemoteControlEvent.DeviceSelected(it)) })
                 SetupPanel(
                     setup = state.setup,
                     apkPath = state.apkPath,
-                    onApkPathChange = presenter::onApkPathChanged,
-                    onToggle = presenter::onToggleDeveloperTalkbackClicked,
-                    onInstall = presenter::onInstallClicked,
+                    onApkPathChange = { onEvent(RemoteControlEvent.ApkPathChanged(it)) },
+                    onToggle = { onEvent(RemoteControlEvent.ToggleDeveloperTalkbackClicked) },
+                    onInstall = { onEvent(RemoteControlEvent.InstallClicked) },
                 )
             }
             if (maxWidth >= WIDE_LAYOUT_MIN_WIDTH) {
@@ -82,11 +82,11 @@ fun RemoteControlScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         deviceAndSetup()
-                        ControlPanel(enabled = state.controlsEnabled, onCommand = presenter::onCommandClicked)
+                        ControlPanel(enabled = state.controlsEnabled, onCommand = { onEvent(RemoteControlEvent.CommandClicked(it)) })
                     }
                     SpeechPanel(
                         history = state.history,
-                        onClear = presenter::onClearHistoryClicked,
+                        onClear = { onEvent(RemoteControlEvent.ClearHistoryClicked) },
                         scrollable = true,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
@@ -97,8 +97,8 @@ fun RemoteControlScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     deviceAndSetup()
-                    SpeechPanel(history = state.history, onClear = presenter::onClearHistoryClicked)
-                    ControlPanel(enabled = state.controlsEnabled, onCommand = presenter::onCommandClicked)
+                    SpeechPanel(history = state.history, onClear = { onEvent(RemoteControlEvent.ClearHistoryClicked) })
+                    ControlPanel(enabled = state.controlsEnabled, onCommand = { onEvent(RemoteControlEvent.CommandClicked(it)) })
                 }
             }
         }

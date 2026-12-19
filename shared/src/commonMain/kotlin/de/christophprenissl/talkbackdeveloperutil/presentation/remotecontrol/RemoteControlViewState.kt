@@ -28,31 +28,3 @@ data class RemoteControlViewState(
     val isBusy: Boolean = false,
     val history: List<SpokenItem> = emptyList(),
 )
-
-interface RemoteControlContract {
-    interface View {
-        fun render(state: RemoteControlViewState)
-
-        fun showMessage(message: String)
-    }
-
-    interface Presenter {
-        fun attach(view: View)
-
-        fun detach()
-
-        fun onRefreshClicked()
-
-        fun onDeviceSelected(serial: String)
-
-        fun onCommandClicked(command: TalkbackCommand)
-
-        fun onToggleDeveloperTalkbackClicked()
-
-        fun onInstallClicked()
-
-        fun onApkPathChanged(path: String)
-
-        fun onClearHistoryClicked()
-    }
-}

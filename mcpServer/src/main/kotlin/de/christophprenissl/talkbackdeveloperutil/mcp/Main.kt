@@ -1,7 +1,7 @@
 package de.christophprenissl.talkbackdeveloperutil.mcp
 
-import de.christophprenissl.talkbackdeveloperutil.core.data.process.JvmProcessRunner
-import de.christophprenissl.talkbackdeveloperutil.core.di.createTalkbackUseCases
+import de.christophprenissl.talkbackdeveloperutil.core.di.coreModule
+import de.christophprenissl.talkbackdeveloperutil.core.di.jvmProcessModule
 import io.ktor.utils.io.streams.asInput
 import io.modelcontextprotocol.kotlin.sdk.server.StdioServerTransport
 import kotlinx.coroutines.CompletableDeferred
@@ -9,6 +9,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.asSink
 import kotlinx.io.buffered
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
 import java.io.FilterInputStream
 import java.io.InputStream
 import kotlin.time.Duration.Companion.milliseconds
@@ -19,7 +21,8 @@ fun main() {
     val protocolOutput = System.out
     System.setOut(System.err)
     val adbPath = System.getenv("ADB_PATH") ?: "adb"
-    val server = createTalkbackServer(TalkbackTools(createTalkbackUseCases(JvmProcessRunner(), adbPath)))
+    val koin = startKoin { modules(jvmProcessModule, coreModule(adbPath), mcpModule) }.koin
+    val server = createTalkbackServer(koin.get<TalkbackTools>())
     val shutdownRequested = CompletableDeferred<Unit>()
     val transport = StdioServerTransport(
         input = EndOfInputSignal(System.`in`) { shutdownRequested.complete(Unit) }.asInput(),
@@ -30,6 +33,7 @@ fun main() {
         session.onClose { shutdownRequested.complete(Unit) }
         shutdownRequested.await()
         withTimeoutOrNull(SESSION_CLOSE_TIMEOUT_MILLIS.milliseconds) { session.close() }
+        stopKoin()
     }
 }
 

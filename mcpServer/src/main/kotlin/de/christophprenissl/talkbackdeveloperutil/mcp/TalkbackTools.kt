@@ -1,10 +1,11 @@
 package de.christophprenissl.talkbackdeveloperutil.mcp
 
-import de.christophprenissl.talkbackdeveloperutil.core.di.TalkbackUseCases
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ReadTalkbackEvents
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.serialization.json.JsonObject
@@ -14,10 +15,14 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlin.time.Duration.Companion.milliseconds
 
-class TalkbackTools(private val useCases: TalkbackUseCases) {
+class TalkbackTools(
+    private val getDevices: GetDevices,
+    private val performCommand: PerformTalkbackCommand,
+    private val readEvents: ReadTalkbackEvents,
+) {
 
     suspend fun listDevices(): CallToolResult {
-        val devices = useCases.getDevices()
+        val devices = getDevices()
         if (devices.isEmpty()) return text("No adb devices found.")
         return text(devices.joinToString("\n") { "${it.serial}\t${it.state}\t${it.model.orEmpty()}" })
     }
@@ -28,7 +33,7 @@ class TalkbackTools(private val useCases: TalkbackUseCases) {
         val command = TalkbackCommand.fromWireName(commandName)
             ?: return failure("Unknown command $commandName. Available: ${TalkbackCommand.entries.joinToString { it.wireName }}")
         val timeout = arguments.long("wait_ms")?.milliseconds ?: PerformTalkbackCommand.DEFAULT_SPEECH_TIMEOUT
-        return when (val outcome = useCases.performCommand(command, arguments.string("serial"), timeout)) {
+        return when (val outcome = performCommand(command, arguments.string("serial"), timeout)) {
             is Outcome.Failure -> failure(outcome.message)
             is Outcome.Success -> text(
                 if (outcome.value.isEmpty()) "ok, nothing spoken"
@@ -38,7 +43,7 @@ class TalkbackTools(private val useCases: TalkbackUseCases) {
     }
 
     suspend fun readEvents(arguments: JsonObject?): CallToolResult =
-        when (val outcome = useCases.readEvents(arguments.string("serial"), arguments.boolean("clear") == true)) {
+        when (val outcome = readEvents(arguments.string("serial"), arguments.boolean("clear") == true)) {
             is Outcome.Failure -> failure(outcome.message)
             is Outcome.Success -> text(
                 if (outcome.value.isEmpty()) "No events."

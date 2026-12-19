@@ -8,6 +8,8 @@ kotlin {
     compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
     sourceSets {
         commonMain.dependencies {
+            api(project.dependencies.platform(libs.koin.bom))
+            api(libs.koin.core)
             implementation(libs.kotlinx.coroutinesCore)
             implementation(libs.kotlinx.serializationJson)
         }

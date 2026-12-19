@@ -10,6 +10,9 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core"))
+            implementation(project.dependencies.platform(libs.koin.bom))
+            implementation(libs.koin.core)
+            implementation(libs.koin.composeViewmodel)
             implementation(libs.kotlinx.coroutinesCore)
             implementation(libs.compose.materialIconsExtended)
             implementation(libs.compose.runtime)

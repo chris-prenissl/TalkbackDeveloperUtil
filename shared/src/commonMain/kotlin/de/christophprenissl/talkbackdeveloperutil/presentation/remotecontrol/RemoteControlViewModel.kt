@@ -1,0 +1,143 @@
+package de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol
+
+import androidx.lifecycle.ViewModel
+import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Device
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetTalkbackStatus
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallDeveloperTalkback
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetDeveloperTalkbackEnabled
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+class RemoteControlViewModel(
+    private val getDevices: GetDevices,
+    private val performCommand: PerformTalkbackCommand,
+    private val getStatus: GetTalkbackStatus,
+    private val setDeveloperTalkbackEnabled: SetDeveloperTalkbackEnabled,
+    private val installDeveloperTalkback: InstallDeveloperTalkback,
+    defaultApkPath: String,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+    private val pollInterval: Duration = DEFAULT_POLL_INTERVAL,
+) : ViewModel(scope) {
+    private companion object {
+        const val HISTORY_LIMIT = 100
+        val DEFAULT_POLL_INTERVAL = 3.seconds
+    }
+
+    private var modelState = RemoteControlModelState(apkPath = defaultApkPath)
+    private var nextEntryId = 0L
+    private val operationLock = Mutex()
+    private val mutableState = MutableStateFlow(modelState.toViewState())
+    private val messageChannel = Channel<String>(Channel.BUFFERED)
+
+    val state: StateFlow<RemoteControlViewState> = mutableState.asStateFlow()
+    val messages: Flow<String> = messageChannel.receiveAsFlow()
+
+    init {
+        scope.launch {
+            while (true) {
+                refreshNow()
+                delay(pollInterval)
+            }
+        }
+    }
+
+    fun onEvent(event: RemoteControlEvent) {
+        when (event) {
+            RemoteControlEvent.RefreshClicked -> scope.launch { refreshNow() }
+            is RemoteControlEvent.DeviceSelected -> selectDevice(event.serial)
+            is RemoteControlEvent.CommandClicked -> performCommand(event.command)
+            RemoteControlEvent.ToggleDeveloperTalkbackClicked -> toggleDeveloperTalkback()
+            RemoteControlEvent.InstallClicked -> installDeveloperTalkback()
+            is RemoteControlEvent.ApkPathChanged -> update { copy(apkPath = event.path) }
+            RemoteControlEvent.ClearHistoryClicked -> update { copy(history = emptyList()) }
+        }
+    }
+
+    private fun selectDevice(serial: String) {
+        update { copy(selectedSerial = serial, status = null) }
+        scope.launch { refreshNow() }
+    }
+
+    private fun performCommand(command: TalkbackCommand) = operate {
+        val serial = modelState.selectedSerial ?: return@operate
+        when (val outcome = performCommand(command, serial)) {
+            is Outcome.Success -> recordSpeech(command, outcome.value)
+            is Outcome.Failure -> showMessage(outcome.message)
+        }
+    }
+
+    private fun toggleDeveloperTalkback() = operate {
+        val serial = modelState.selectedSerial ?: return@operate
+        val enable = modelState.status?.developerTalkbackEnabled != true
+        val outcome = setDeveloperTalkbackEnabled(enable, serial)
+        if (outcome is Outcome.Failure) showMessage(outcome.message)
+        reload()
+    }
+
+    private fun installDeveloperTalkback() = operate {
+        val serial = modelState.selectedSerial ?: return@operate
+        when (val outcome = installDeveloperTalkback(modelState.apkPath.trim(), serial)) {
+            is Outcome.Success -> showMessage("Developer TalkBack installed.")
+            is Outcome.Failure -> showMessage(outcome.message)
+        }
+        reload()
+    }
+
+    private suspend fun refreshNow() {
+        operationLock.withLock { reload() }
+    }
+
+    private fun operate(block: suspend () -> Unit) {
+        update { copy(pendingOperations = pendingOperations + 1) }
+        scope.launch {
+            try {
+                operationLock.withLock { block() }
+            } finally {
+                update { copy(pendingOperations = pendingOperations - 1) }
+            }
+        }
+    }
+
+    private suspend fun reload() {
+        val devices = getDevices()
+        val selected = keepOrChooseReady(devices, modelState.selectedSerial)
+        val status = selected?.let { (getStatus(it) as? Outcome.Success)?.value }
+        update { copy(devices = devices, selectedSerial = selected, status = status) }
+    }
+
+    private fun keepOrChooseReady(devices: List<Device>, current: String?): String? {
+        val ready = devices.filter { it.isReady }
+        return ready.firstOrNull { it.serial == current }?.serial ?: ready.firstOrNull()?.serial
+    }
+
+    private fun recordSpeech(command: TalkbackCommand, lines: List<String>) {
+        val entry = SpokenItem(nextEntryId++, command, lines)
+        update { copy(history = (listOf(entry) + history).take(HISTORY_LIMIT)) }
+    }
+
+    private fun showMessage(message: String) {
+        messageChannel.trySend(message)
+    }
+
+    private fun update(transform: RemoteControlModelState.() -> RemoteControlModelState) {
+        modelState = modelState.transform()
+        mutableState.value = modelState.toViewState()
+    }
+}

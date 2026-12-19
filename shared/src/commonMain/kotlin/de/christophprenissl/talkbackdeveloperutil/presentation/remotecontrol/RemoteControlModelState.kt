@@ -5,7 +5,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackStat
 
 private const val EMULATOR_SERIAL_PREFIX = "emulator-"
 
-internal data class PresenterState(
+internal data class RemoteControlModelState(
     val devices: List<Device> = emptyList(),
     val selectedSerial: String? = null,
     val status: TalkbackStatus? = null,
@@ -17,7 +17,7 @@ internal data class PresenterState(
     val hasSelectedDevice: Boolean get() = selectedSerial != null
 }
 
-internal fun PresenterState.toViewState(): RemoteControlViewState =
+internal fun RemoteControlModelState.toViewState(): RemoteControlViewState =
     RemoteControlViewState(
         devices = devices.map { it.toItem(selectedSerial) },
         setup = setupItem(),
@@ -27,7 +27,7 @@ internal fun PresenterState.toViewState(): RemoteControlViewState =
         history = history,
     )
 
-private fun PresenterState.setupItem(): SetupItem {
+private fun RemoteControlModelState.setupItem(): SetupItem {
     val installed = status?.developerTalkbackInstalled == true
     return SetupItem(
         summary = setupSummary(),
@@ -38,7 +38,7 @@ private fun PresenterState.setupItem(): SetupItem {
     )
 }
 
-private fun PresenterState.setupSummary(): String {
+private fun RemoteControlModelState.setupSummary(): String {
     val current = status
     return when {
         !hasSelectedDevice -> "Select a device"

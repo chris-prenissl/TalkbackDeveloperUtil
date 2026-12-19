@@ -1,6 +1,5 @@
 package de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol
 
-import de.christophprenissl.talkbackdeveloperutil.core.di.TalkbackUseCases
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Device
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
@@ -12,9 +11,9 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetTalkbackStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallDeveloperTalkback
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
-import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ReadTalkbackEvents
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ResolveDevice
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetDeveloperTalkbackEnabled
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -59,20 +58,7 @@ private class FakeTalkback : TalkbackRepository {
     }
 }
 
-private class RecordingView : RemoteControlContract.View {
-    var state = RemoteControlViewState()
-    val messages = mutableListOf<String>()
-
-    override fun render(state: RemoteControlViewState) {
-        this.state = state
-    }
-
-    override fun showMessage(message: String) {
-        messages += message
-    }
-}
-
-class RemoteControlPresenterTest {
+class RemoteControlViewModelTest {
     private val devices = FakeDevices(
         listOf(
             Device("phone", "Pixel_9", "unauthorized"),
@@ -80,109 +66,111 @@ class RemoteControlPresenterTest {
         ),
     )
     private val talkback = FakeTalkback()
-    private val view = RecordingView()
+    private val messages = mutableListOf<String>()
 
-    private fun TestScope.attachedPresenter(): RemoteControlPresenter {
+    private fun TestScope.createViewModel(): RemoteControlViewModel {
         val resolve = ResolveDevice(devices)
-        val useCases = TalkbackUseCases(
+        val viewModel = RemoteControlViewModel(
             getDevices = GetDevices(devices),
             performCommand = PerformTalkbackCommand(resolve, talkback),
             getStatus = GetTalkbackStatus(resolve, talkback),
             setDeveloperTalkbackEnabled = SetDeveloperTalkbackEnabled(resolve, talkback),
             installDeveloperTalkback = InstallDeveloperTalkback(resolve, talkback),
-            readEvents = ReadTalkbackEvents(resolve, talkback),
+            defaultApkPath = "/apk",
+            scope = backgroundScope,
         )
-        return RemoteControlPresenter(useCases, backgroundScope, defaultApkPath = "/apk").also {
-            it.attach(view)
-            runCurrent()
-        }
+        backgroundScope.launch { viewModel.messages.collect { messages += it } }
+        runCurrent()
+        return viewModel
     }
 
-    @Test
-    fun attachRendersDevicesAndSelectsFirstReadyOne() = runTest {
-        attachedPresenter()
+    private val RemoteControlViewModel.current: RemoteControlViewState get() = state.value
 
-        assertEquals(listOf("Pixel 9 · unauthorized", "Pixel 9 · emulator-5554"), view.state.devices.map { it.label })
-        assertEquals(listOf(false, true), view.state.devices.map { it.isSelectable })
-        assertEquals(listOf(false, true), view.state.devices.map { it.isSelected })
-        assertTrue(view.state.controlsEnabled)
+    @Test
+    fun initialLoadShowsDevicesAndSelectsFirstReadyOne() = runTest {
+        val viewModel = createViewModel()
+
+        assertEquals(listOf("Pixel 9 · unauthorized", "Pixel 9 · emulator-5554"), viewModel.current.devices.map { it.label })
+        assertEquals(listOf(false, true), viewModel.current.devices.map { it.isSelectable })
+        assertEquals(listOf(false, true), viewModel.current.devices.map { it.isSelected })
+        assertTrue(viewModel.current.controlsEnabled)
     }
 
     @Test
     fun setupSummaryWarnsThatEnablingReplacesStockTalkback() = runTest {
-        attachedPresenter()
+        val viewModel = createViewModel()
 
-        assertEquals("Off. Stock TalkBack is on; turning this on replaces it", view.state.setup.summary)
-        assertTrue(view.state.setup.canToggle)
-        assertEquals("Update", view.state.setup.installLabel)
+        assertEquals("Off. Stock TalkBack is on; turning this on replaces it", viewModel.current.setup.summary)
+        assertTrue(viewModel.current.setup.canToggle)
+        assertEquals("Update", viewModel.current.setup.installLabel)
     }
 
     @Test
     fun commandRecordsSpeechInHistory() = runTest {
-        val presenter = attachedPresenter()
+        val viewModel = createViewModel()
 
-        presenter.onCommandClicked(TalkbackCommand.Next)
+        viewModel.onEvent(RemoteControlEvent.CommandClicked(TalkbackCommand.Next))
         runCurrent()
 
-        val entry = view.state.history.single()
+        val entry = viewModel.current.history.single()
         assertEquals(TalkbackCommand.Next, entry.command)
         assertEquals(listOf("Wi-Fi"), entry.lines)
-        assertFalse(view.state.isBusy)
+        assertFalse(viewModel.current.isBusy)
     }
 
     @Test
     fun failedCommandShowsMessageAndKeepsHistoryEmpty() = runTest {
         talkback.sendOutcome = Outcome.Failure("no receiver")
-        val presenter = attachedPresenter()
+        val viewModel = createViewModel()
 
-        presenter.onCommandClicked(TalkbackCommand.Next)
+        viewModel.onEvent(RemoteControlEvent.CommandClicked(TalkbackCommand.Next))
         runCurrent()
 
-        assertEquals(listOf("no receiver"), view.messages)
-        assertTrue(view.state.history.isEmpty())
+        assertEquals(listOf("no receiver"), messages)
+        assertTrue(viewModel.current.history.isEmpty())
     }
 
     @Test
     fun toggleEnablesDeveloperTalkbackAndRefreshesStatus() = runTest {
-        val presenter = attachedPresenter()
+        val viewModel = createViewModel()
 
-        presenter.onToggleDeveloperTalkbackClicked()
+        viewModel.onEvent(RemoteControlEvent.ToggleDeveloperTalkbackClicked)
         runCurrent()
 
-        assertTrue(view.state.setup.isDeveloperTalkbackOn)
-        assertEquals("On", view.state.setup.summary)
+        assertTrue(viewModel.current.setup.isDeveloperTalkbackOn)
+        assertEquals("On", viewModel.current.setup.summary)
     }
 
     @Test
     fun installUsesEditedApkPathAndReportsSuccess() = runTest {
-        val presenter = attachedPresenter()
+        val viewModel = createViewModel()
 
-        presenter.onApkPathChanged("/other.apk")
-        presenter.onInstallClicked()
+        viewModel.onEvent(RemoteControlEvent.ApkPathChanged("/other.apk"))
+        viewModel.onEvent(RemoteControlEvent.InstallClicked)
         runCurrent()
 
         assertEquals(listOf("install /other.apk"), talkback.calls)
-        assertEquals(listOf("Developer TalkBack installed."), view.messages)
+        assertEquals(listOf("Developer TalkBack installed."), messages)
     }
 
     @Test
     fun withoutReadyDeviceControlsStayDisabled() = runTest {
         devices.devices = listOf(Device("phone", null, "unauthorized"))
-        attachedPresenter()
+        val viewModel = createViewModel()
 
-        assertFalse(view.state.controlsEnabled)
-        assertEquals("Select a device", view.state.setup.summary)
-        assertEquals("phone (unauthorized)", view.state.devices.single().label)
+        assertFalse(viewModel.current.controlsEnabled)
+        assertEquals("Select a device", viewModel.current.setup.summary)
+        assertEquals("phone (unauthorized)", viewModel.current.devices.single().label)
     }
 
     @Test
     fun clearHistoryEmptiesIt() = runTest {
-        val presenter = attachedPresenter()
-        presenter.onCommandClicked(TalkbackCommand.Next)
+        val viewModel = createViewModel()
+        viewModel.onEvent(RemoteControlEvent.CommandClicked(TalkbackCommand.Next))
         runCurrent()
 
-        presenter.onClearHistoryClicked()
+        viewModel.onEvent(RemoteControlEvent.ClearHistoryClicked)
 
-        assertTrue(view.state.history.isEmpty())
+        assertTrue(viewModel.current.history.isEmpty())
     }
 }

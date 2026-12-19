@@ -9,6 +9,9 @@ plugins {
 dependencies {
     implementation(project(":shared"))
     implementation(project(":core"))
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.core)
+    implementation(libs.koin.compose)
 
     implementation(libs.compose.ui)
     implementation(libs.kotlinx.coroutinesSwing)
