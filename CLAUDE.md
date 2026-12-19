@@ -10,6 +10,7 @@ Kotlin Multiplatform + Compose Multiplatform project, currently targeting **Desk
 
 - Run desktop app: `./gradlew :desktopApp:run`
 - Run with hot reload: `./gradlew :desktopApp:hotRun --auto`
+- Hot reload is bundled in the Compose Multiplatform Gradle plugin (no separate plugin entry). `--auto` recompiles + reloads on source save; without it run `./gradlew :desktopApp:reload` after edits. First run auto-downloads JetBrains Runtime 25 via toolchains (build uses it, not the system JDK 17). `hotMcpServer` task exists for agent access to the running app.
 - All shared tests: `./gradlew :shared:jvmTest`
 - Single test: `./gradlew :shared:jvmTest --tests "de.christophprenissl.talkbackdeveloperutil.SharedCommonTest"` (append `.methodName` for one method)
 - Package installers (Dmg/Msi/Deb): `./gradlew :desktopApp:packageDistributionForCurrentOS`
