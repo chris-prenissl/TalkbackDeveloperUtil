@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Kotlin Multiplatform + Compose Multiplatform project, currently targeting **Desktop (JVM) only**. Package root: `de.christophprenissl.talkbackdeveloperutil`. Still near-template state (`App.kt` is the stock "Click me!" sample).
+Kotlin Multiplatform + Compose Multiplatform project, currently targeting **Desktop (JVM) only**. Package root: `de.christophprenissl.talkbackdeveloperutil`. The desktop app is a remote control for TalkBack on adb devices (see Architecture).
 
 ## Commands
 
@@ -19,17 +19,21 @@ No lint/format tooling configured (only `kotlin.code.style=official`).
 
 ## Architecture
 
-Two Gradle modules (`settings.gradle.kts`):
+Gradle modules (`settings.gradle.kts`):
 
-- `:shared` — KMP library (`jvm()` target only). Holds all UI and logic. Source sets: `commonMain`, `commonTest`, `jvmMain`, `jvmTest`. Compose resources live in `shared/src/commonMain/composeResources`; generated accessors are `talkbackdeveloperutil.shared.generated.resources.Res`.
-- `:desktopApp` — plain Kotlin/JVM module, thin launcher. `main.kt` opens a Compose `Window` and calls `App()` from `:shared`. Owns native packaging config (`compose.desktop.application`, main class `de.christophprenissl.talkbackdeveloperutil.MainKt`).
+- `:shared` — KMP library (`jvm()` target only). Holds the UI and its presentation logic (MVP, see below). Source sets: `commonMain`, `commonTest`, `jvmMain`, `jvmTest`. Compose resources live in `shared/src/commonMain/composeResources`; generated accessors are `talkbackdeveloperutil.shared.generated.resources.Res`.
+- `:desktopApp` — plain Kotlin/JVM module, thin launcher. `main.kt` opens a Compose `Window` and creates the use cases (`createTalkbackUseCases`) and a `RemoteControlPresenter`, and calls `App` from `:shared`. Owns native packaging config (`compose.desktop.application`, main class `de.christophprenissl.talkbackdeveloperutil.MainKt`).
 
 Platform abstraction uses `expect`/`actual`: `Platform` interface + `expect fun getPlatform()` in `commonMain`, JVM `actual` in `jvmMain/Platform.jvm.kt`. Adding a new target means adding an `actual` per target in its source set.
 
-Put new UI/logic in `:shared/commonMain`; keep `:desktopApp` limited to window/packaging concerns.
+Put new UI/presentation in `:shared/commonMain`, business logic in `:core`; keep `:desktopApp` limited to window/packaging concerns.
 
-- `:core` — KMP library (jvm target only, JDK 21) with no UI: adb access (`AdbClient`, `DeviceSelector`) behind the `ProcessRunner` seam (`JvmProcessRunner` in jvmMain), and the client for the TalkBack fork's remote control (`TalkbackRemote`, `TalkbackCommand`, `RemoteEventParser`). `AdbInputBackend` (swipes via `adb input`) is the early stock-TalkBack attempt and does not work as TalkBack gestures; the fork client is the real path.
-- `:mcpServer` — JVM app (JDK 21) exposing `:core` as an MCP stdio server with tools `list_devices`, `talkback_command` (sends the action, returns what TalkBack then speaks) and `talkback_events`. Build with `./gradlew :mcpServer:installDist`; the binary is `mcpServer/build/install/talkback-mcp/bin/talkback-mcp` and is registered as `talkback` in `.mcp.json`. It needs `java` 21 on the PATH: the machine default is 21 (`export JAVA_HOME=$(/usr/libexec/java_home -v 21)` in `~/.zshrc`); a Java 17 default fails with `UnsupportedClassVersionError`. `ADB_PATH` overrides the adb binary. Stdout belongs to the protocol: `Main.kt` points `System.out` at stderr so library log output (kotlin-logging prints a banner) cannot corrupt the stream. The server exits when stdin reaches end of input (the MCP shutdown signal) instead of relying on the SDK's `onClose`, which sometimes never fired and left the process running.
+- `:core` — KMP library (jvm target only, JDK 21) with no UI, layered as clean architecture. Dependencies point inward: `data` -> `domain`, never the reverse.
+  - `domain`: `Outcome`, models (`Device`, `TalkbackCommand`, `TalkbackEvent`, `TalkbackStatus`), repository interfaces (`DeviceRepository`, `TalkbackRepository`) and one use case per action (`GetDevices`, `ResolveDevice`, `PerformTalkbackCommand`, `GetTalkbackStatus`, `SetDeveloperTalkbackEnabled`, `InstallDeveloperTalkback`, `ReadTalkbackEvents`). Pure Kotlin, tested with fake repositories.
+  - `data`: adb implementations. `data.process` has the `ProcessRunner` seam (`JvmProcessRunner` in jvmMain), `data.adb` has `AdbClient` and `AdbDeviceRepository`, `data.talkback` has `AdbTalkbackRepository` over `TalkbackRemote` (broadcast commands, logcat speech events, `awaitSpeech`) and `TalkbackSetup` (enable/disable the developer TalkBack through `enabled_accessibility_services`, `adb install -r -g`).
+  - `di`: `createTalkbackUseCases(runner, adbPath)` is the composition root shared by `:mcpServer` and `:desktopApp`.
+- `:shared` is MVP: `presentation.remotecontrol` holds `RemoteControlContract` (`View` and `Presenter` interfaces), `RemoteControlViewState` and `RemoteControlPresenter` (calls use cases, polls devices every 3 s while attached, formats labels and summaries). `ui.remotecontrol` is the passive Compose view: `ComposeRemoteControlView` implements `View` with Compose state, composables take view-state items and call presenter events, `CommandPresentation` maps each `TalkbackCommand` to an icon and label. The layout switches at 840 dp (two panes below, one column above that).
+- `:mcpServer` — JVM app (JDK 21) exposing the `:core` use cases as an MCP stdio server with tools `list_devices`, `talkback_command` (sends the action, returns what TalkBack then speaks) and `talkback_events`. Build with `./gradlew :mcpServer:installDist`; the binary is `mcpServer/build/install/talkback-mcp/bin/talkback-mcp` and is registered as `talkback` in `.mcp.json`. It needs `java` 21 on the PATH: the machine default is 21 (`export JAVA_HOME=$(/usr/libexec/java_home -v 21)` in `~/.zshrc`); a Java 17 default fails with `UnsupportedClassVersionError`. `ADB_PATH` overrides the adb binary. Stdout belongs to the protocol: `Main.kt` points `System.out` at stderr so library log output (kotlin-logging prints a banner) cannot corrupt the stream. The server exits when stdin reaches end of input (the MCP shutdown signal) instead of relying on the SDK's `onClose`, which sometimes never fired and left the process running.
 
 ## Code style
 

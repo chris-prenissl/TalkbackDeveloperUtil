@@ -1,9 +1,10 @@
 package de.christophprenissl.talkbackdeveloperutil.mcp
 
-import de.christophprenissl.talkbackdeveloperutil.core.remote.CommandOutcome
-import de.christophprenissl.talkbackdeveloperutil.core.remote.RemoteEvent
-import de.christophprenissl.talkbackdeveloperutil.core.remote.TalkbackCommand
-import de.christophprenissl.talkbackdeveloperutil.core.remote.TalkbackController
+import de.christophprenissl.talkbackdeveloperutil.core.di.TalkbackUseCases
+import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.serialization.json.JsonObject
@@ -13,12 +14,12 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlin.time.Duration.Companion.milliseconds
 
-class TalkbackTools(private val controller: TalkbackController) {
+class TalkbackTools(private val useCases: TalkbackUseCases) {
 
     suspend fun listDevices(): CallToolResult {
-        val devices = controller.devices()
+        val devices = useCases.getDevices()
         if (devices.isEmpty()) return text("No adb devices found.")
-        return text(devices.joinToString("\n") { "${it.serial}\t${it.state}\t${it.details["model"].orEmpty()}" })
+        return text(devices.joinToString("\n") { "${it.serial}\t${it.state}\t${it.model.orEmpty()}" })
     }
 
     suspend fun sendCommand(arguments: JsonObject?): CallToolResult {
@@ -26,26 +27,29 @@ class TalkbackTools(private val controller: TalkbackController) {
             ?: return failure("Missing argument: command")
         val command = TalkbackCommand.fromWireName(commandName)
             ?: return failure("Unknown command $commandName. Available: ${TalkbackCommand.entries.joinToString { it.wireName }}")
-        val timeout = arguments.long("wait_ms")?.milliseconds ?: TalkbackController.DEFAULT_SPEECH_TIMEOUT
-        return when (val outcome = controller.perform(command, arguments.string("serial"), timeout)) {
-            is CommandOutcome.Failed -> failure(outcome.message)
-            is CommandOutcome.Delivered -> text(
-                if (outcome.spoken.isEmpty()) "ok, nothing spoken"
-                else "ok, spoken:\n" + outcome.spoken.joinToString("\n") { "- $it" }
+        val timeout = arguments.long("wait_ms")?.milliseconds ?: PerformTalkbackCommand.DEFAULT_SPEECH_TIMEOUT
+        return when (val outcome = useCases.performCommand(command, arguments.string("serial"), timeout)) {
+            is Outcome.Failure -> failure(outcome.message)
+            is Outcome.Success -> text(
+                if (outcome.value.isEmpty()) "ok, nothing spoken"
+                else "ok, spoken:\n" + outcome.value.joinToString("\n") { "- $it" }
             )
         }
     }
 
-    suspend fun readEvents(arguments: JsonObject?): CallToolResult {
-        val events = controller.events(arguments.string("serial"), arguments.boolean("clear") == true)
-            .getOrElse { return failure(it.message.orEmpty()) }
-        return text(if (events.isEmpty()) "No events." else events.joinToString("\n", transform = ::describe))
-    }
+    suspend fun readEvents(arguments: JsonObject?): CallToolResult =
+        when (val outcome = useCases.readEvents(arguments.string("serial"), arguments.boolean("clear") == true)) {
+            is Outcome.Failure -> failure(outcome.message)
+            is Outcome.Success -> text(
+                if (outcome.value.isEmpty()) "No events."
+                else outcome.value.joinToString("\n", transform = ::describe)
+            )
+        }
 
-    private fun describe(event: RemoteEvent): String = when (event) {
-        is RemoteEvent.Speech -> "speech: ${event.text}"
-        is RemoteEvent.CommandHandled -> "command: ${event.name}"
-        is RemoteEvent.CommandRejected -> "rejected: ${event.name}"
+    private fun describe(event: TalkbackEvent): String = when (event) {
+        is TalkbackEvent.Speech -> "speech: ${event.text}"
+        is TalkbackEvent.CommandHandled -> "command: ${event.name}"
+        is TalkbackEvent.CommandRejected -> "rejected: ${event.name}"
     }
 
     private fun text(message: String) = CallToolResult(content = listOf(TextContent(message)))

@@ -1,0 +1,69 @@
+package de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol
+
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Device
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackStatus
+
+private const val EMULATOR_SERIAL_PREFIX = "emulator-"
+
+internal data class PresenterState(
+    val devices: List<Device> = emptyList(),
+    val selectedSerial: String? = null,
+    val status: TalkbackStatus? = null,
+    val pendingOperations: Int = 0,
+    val history: List<SpokenItem> = emptyList(),
+    val apkPath: String = "",
+) {
+    val isBusy: Boolean get() = pendingOperations > 0
+    val hasSelectedDevice: Boolean get() = selectedSerial != null
+}
+
+internal fun PresenterState.toViewState(): RemoteControlViewState =
+    RemoteControlViewState(
+        devices = devices.map { it.toItem(selectedSerial) },
+        setup = setupItem(),
+        apkPath = apkPath,
+        controlsEnabled = hasSelectedDevice,
+        isBusy = isBusy,
+        history = history,
+    )
+
+private fun PresenterState.setupItem(): SetupItem {
+    val installed = status?.developerTalkbackInstalled == true
+    return SetupItem(
+        summary = setupSummary(),
+        isDeveloperTalkbackOn = status?.developerTalkbackEnabled == true,
+        canToggle = hasSelectedDevice && installed && !isBusy,
+        installLabel = if (installed) "Update" else "Install",
+        canInstall = hasSelectedDevice && apkPath.isNotBlank() && !isBusy,
+    )
+}
+
+private fun PresenterState.setupSummary(): String {
+    val current = status
+    return when {
+        !hasSelectedDevice -> "Select a device"
+        current == null -> "Checking"
+        !current.developerTalkbackInstalled -> "Not installed"
+        current.developerTalkbackEnabled -> "On"
+        current.stockEnabled -> "Off. Stock TalkBack is on; turning this on replaces it"
+        else -> "Off"
+    }
+}
+
+private fun Device.toItem(selectedSerial: String?) = DeviceItem(
+    serial = serial,
+    label = label(),
+    isSelected = serial == selectedSerial,
+    isSelectable = isReady,
+    isEmulator = serial.startsWith(EMULATOR_SERIAL_PREFIX),
+)
+
+private fun Device.label(): String {
+    val name = model?.replace('_', ' ')
+    return when {
+        name != null && isReady -> "$name · $serial"
+        name != null -> "$name · $state"
+        isReady -> serial
+        else -> "$serial ($state)"
+    }
+}

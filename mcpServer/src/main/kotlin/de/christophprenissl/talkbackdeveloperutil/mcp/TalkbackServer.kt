@@ -1,7 +1,7 @@
 package de.christophprenissl.talkbackdeveloperutil.mcp
 
-import de.christophprenissl.talkbackdeveloperutil.core.remote.TalkbackCommand
-import de.christophprenissl.talkbackdeveloperutil.core.remote.TalkbackController
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
@@ -40,7 +40,7 @@ fun createTalkbackServer(tools: TalkbackTools): Server {
                 serialProperty()
                 putJsonObject("wait_ms") {
                     put("type", "integer")
-                    put("description", "Longest time to wait for speech after the command, default ${TalkbackController.DEFAULT_SPEECH_TIMEOUT.inWholeMilliseconds}. Returns earlier once speech has settled.")
+                    put("description", "Longest time to wait for speech after the command, default ${PerformTalkbackCommand.DEFAULT_SPEECH_TIMEOUT.inWholeMilliseconds}. Returns earlier once speech has settled.")
                 }
             },
             required = listOf("command"),

@@ -1,7 +1,7 @@
 package de.christophprenissl.talkbackdeveloperutil.mcp
 
-import de.christophprenissl.talkbackdeveloperutil.core.JvmProcessRunner
-import de.christophprenissl.talkbackdeveloperutil.core.remote.TalkbackController
+import de.christophprenissl.talkbackdeveloperutil.core.data.process.JvmProcessRunner
+import de.christophprenissl.talkbackdeveloperutil.core.di.createTalkbackUseCases
 import io.ktor.utils.io.streams.asInput
 import io.modelcontextprotocol.kotlin.sdk.server.StdioServerTransport
 import kotlinx.coroutines.CompletableDeferred
@@ -19,7 +19,7 @@ fun main() {
     val protocolOutput = System.out
     System.setOut(System.err)
     val adbPath = System.getenv("ADB_PATH") ?: "adb"
-    val server = createTalkbackServer(TalkbackTools(TalkbackController(JvmProcessRunner(), adbPath)))
+    val server = createTalkbackServer(TalkbackTools(createTalkbackUseCases(JvmProcessRunner(), adbPath)))
     val shutdownRequested = CompletableDeferred<Unit>()
     val transport = StdioServerTransport(
         input = EndOfInputSignal(System.`in`) { shutdownRequested.complete(Unit) }.asInput(),
@@ -34,12 +34,12 @@ fun main() {
 }
 
 private class EndOfInputSignal(source: InputStream, private val onEndOfInput: () -> Unit) : FilterInputStream(source) {
+    private companion object {
+        const val END_OF_STREAM = -1
+    }
+
     override fun read(): Int = super.read().also { if (it == END_OF_STREAM) onEndOfInput() }
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
         super.read(buffer, offset, length).also { if (it == END_OF_STREAM) onEndOfInput() }
-
-    private companion object {
-        const val END_OF_STREAM = -1
-    }
 }
