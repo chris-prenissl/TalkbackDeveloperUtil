@@ -59,7 +59,7 @@ Dependencies point inward: `data` -> `domain`, never the reverse.
 - `Outcome`.
 - Models: `Device`, `TalkbackCommand`, `TalkbackEvent`, `TalkbackStatus`, `AppSettings`, `McpServerStatus`.
 - Repository interfaces: `DeviceRepository`, `TalkbackRepository`, `SettingsRepository`, `DeveloperApkSource`, `McpServerInstaller`.
-- One use case per action: `GetDevices`, `ResolveDevice`, `ConnectDevice`, `PerformTalkbackCommand`, `ObserveSettings`, `UpdateSettings`, `GetMcpServerStatus`, `InstallMcpServer`, `GetTalkbackStatus`, `SetDeveloperTalkbackEnabled`, `InstallDeveloperTalkback`, `ReadTalkbackEvents`.
+- One use case per action: `GetDevices`, `ResolveDevice`, `ConnectDevice`, `PerformTalkbackCommand`, `ObserveSettings`, `UpdateSettings`, `GetMcpServerStatus`, `InstallMcpServer`, `GetTalkbackStatus`, `SetDeveloperTalkbackEnabled`, `InstallDeveloperTalkback`, `UninstallDeveloperTalkback`, `ReadTalkbackEvents`.
 - Pure Kotlin, tested with fake repositories.
 
 **`data`** (adb implementations)
