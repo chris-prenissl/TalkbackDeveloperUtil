@@ -28,6 +28,10 @@ Platform abstraction uses `expect`/`actual`: `Platform` interface + `expect fun 
 
 Put new UI/logic in `:shared/commonMain`; keep `:desktopApp` limited to window/packaging concerns.
 
+## Code style
+
+- No comments in code (no KDoc, no inline, no explanatory block comments). Express intent through good names for modules, types, functions and variables; extract a well-named function instead of explaining a block. Applies to Kotlin here and to code added in the TalkBack fork.
+
 ## Tooling
 
 - Serena MCP (LSP-backed symbol search/edit, Kotlin language server) is configured in `.mcp.json`, project config in `.serena/project.yml`. Prefer its symbol tools over grep for navigating Kotlin code. Requires `uv` (`brew install uv`).
@@ -35,7 +39,11 @@ Put new UI/logic in `:shared/commonMain`; keep `:desktopApp` limited to window/p
 
 ## TalkBack submodule
 
-`third_party/talkback` is a shallow submodule of the fork `chris-prenissl/talkback` (upstream: `google/talkback`), tracking `master`. Fresh clone: `git clone --recurse-submodules <url>` or `git submodule update --init --depth 1`. Serena ignores `third_party/**`. Upstream has no adb control hook (only `adb shell dumpsys activity service TalkBackService`); any remote-control receiver must be added in the fork, then bump the submodule pointer here. TalkBack builds via its own `./build.sh` (needs `ANDROID_SDK`), not via this project's Gradle build.
+`third_party/talkback` is a shallow submodule of the fork `chris-prenissl/talkback` (upstream: `google/talkback`), tracking `master`. Fresh clone: `git clone --recurse-submodules <url>` or `git submodule update --init --depth 1`. Serena ignores `third_party/**`. Upstream has no adb control hook (only `adb shell dumpsys activity service TalkBackService`); any remote-control receiver must be added in the fork, then bump the submodule pointer here.
+
+Development happens in a separate full clone at `~/Projects/android/talkback` (remotes: `origin` = the fork, `upstream` = google/talkback), not inside the submodule. Workflow: commit and push there, then in this repo `git -C third_party/talkback fetch && git -C third_party/talkback checkout <sha>` and commit the pointer. A submodule worktree must live inside the parent repo, so it cannot be moved out or symlinked.
+
+Building TalkBack: its Gradle build needs AGP 8.11 and therefore Gradle 8.14 (not the system Gradle 9.x); the clone has its own wrapper. `ANDROID_HOME=~/Library/Android/sdk JAVA_HOME=<JDK 17> ./gradlew assemblePhoneDebug` in the clone. Its `applicationId` is `com.android.talkback`, so it installs next to the stock `com.google.android.marvin.talkback` without a signature clash.
 
 ## Build config notes
 
