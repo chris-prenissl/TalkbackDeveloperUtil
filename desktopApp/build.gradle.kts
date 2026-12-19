@@ -19,6 +19,10 @@ dependencies {
     implementation(libs.compose.uiToolingPreview)
 }
 
+tasks.withType<JavaExec>().configureEach {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
 compose.desktop {
     application {
         mainClass = "de.christophprenissl.talkbackdeveloperutil.MainKt"

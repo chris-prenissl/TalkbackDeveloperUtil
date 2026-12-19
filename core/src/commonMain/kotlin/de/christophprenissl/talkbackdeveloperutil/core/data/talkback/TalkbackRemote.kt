@@ -1,20 +1,14 @@
 package de.christophprenissl.talkbackdeveloperutil.core.data.talkback
 
-import de.christophprenissl.talkbackdeveloperutil.core.data.adb.AdbClient
+import de.christophprenissl.talkbackdeveloperutil.core.data.adb.ShellExecutor
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
-import kotlinx.coroutines.delay
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.TimeSource
 
-class TalkbackRemote(private val adb: AdbClient) {
+class TalkbackRemote(private val shell: ShellExecutor) {
     companion object {
         const val COMMAND_ACTION = "com.android.talkback.remote.COMMAND"
         const val LOG_TAG = "TalkbackRemote"
-        private val DEFAULT_QUIET_PERIOD = 300.milliseconds
-        private val DEFAULT_POLL_INTERVAL = 100.milliseconds
         private const val RESULT_OK = -1
         private const val RESULT_NO_RECEIVER = 0
         private const val NO_RECEIVER_MESSAGE =
@@ -23,7 +17,7 @@ class TalkbackRemote(private val adb: AdbClient) {
     }
 
     suspend fun send(command: TalkbackCommand): Outcome<Unit> {
-        val result = adb.shell("am broadcast -a $COMMAND_ACTION --es command ${command.wireName}")
+        val result = shell.shell("cmd activity broadcast -a $COMMAND_ACTION --es command ${command.wireName}")
         if (!result.isSuccess) {
             return Outcome.Failure(result.stderr.ifBlank { "adb exited with ${result.exitCode}" }.trim())
         }
@@ -31,29 +25,10 @@ class TalkbackRemote(private val adb: AdbClient) {
     }
 
     suspend fun events(): List<TalkbackEvent> =
-        RemoteEventParser.parseLogcat(adb.shell("logcat -d -v brief -s $LOG_TAG:I").stdout)
-
-    suspend fun awaitSpeech(
-        timeout: Duration,
-        quietPeriod: Duration = DEFAULT_QUIET_PERIOD,
-        pollInterval: Duration = DEFAULT_POLL_INTERVAL,
-        timeSource: TimeSource = TimeSource.Monotonic,
-    ): List<TalkbackEvent.Speech> {
-        val start = timeSource.markNow()
-        var lastChange = start
-        var speech = emptyList<TalkbackEvent.Speech>()
-        while (true) {
-            val latest = events().filterIsInstance<TalkbackEvent.Speech>()
-            if (latest.size != speech.size) lastChange = timeSource.markNow()
-            speech = latest
-            val settled = speech.isNotEmpty() && lastChange.elapsedNow() >= quietPeriod
-            if (settled || start.elapsedNow() >= timeout) return speech
-            delay(pollInterval)
-        }
-    }
+        RemoteEventParser.parseLogcat(shell.shell("logcat -d -v brief -s $LOG_TAG:I").stdout)
 
     suspend fun clearEvents() {
-        adb.shell("logcat -c")
+        shell.shell("logcat -c")
     }
 
     private fun interpretBroadcastReply(output: String): Outcome<Unit> {

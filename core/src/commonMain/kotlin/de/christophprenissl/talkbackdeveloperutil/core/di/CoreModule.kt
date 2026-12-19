@@ -5,6 +5,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.data.adb.AdbDeviceReposit
 import de.christophprenissl.talkbackdeveloperutil.core.data.talkback.AdbTalkbackRepository
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.DeviceRepository
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.TalkbackRepository
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ConnectDevice
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetTalkbackStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallDeveloperTalkback
@@ -14,14 +15,16 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ResolveDev
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetDeveloperTalkbackEnabled
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import org.koin.dsl.onClose
 
 fun coreModule(adbPath: String = "adb"): Module = module {
     single { AdbClient(get(), adbPath) }
     single<DeviceRepository> { AdbDeviceRepository(get()) }
-    single<TalkbackRepository> { AdbTalkbackRepository(get()) }
+    single<TalkbackRepository> { AdbTalkbackRepository(get(), get(), adbPath) } onClose { (it as? AutoCloseable)?.close() }
 
     factory { ResolveDevice(get()) }
     factory { GetDevices(get()) }
+    factory { ConnectDevice(get()) }
     factory { PerformTalkbackCommand(get(), get()) }
     factory { GetTalkbackStatus(get(), get()) }
     factory { SetDeveloperTalkbackEnabled(get(), get()) }

@@ -4,12 +4,14 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackStatus
-import kotlin.time.Duration
+import kotlinx.coroutines.flow.Flow
 
 interface TalkbackRepository {
+    suspend fun connect(serial: String): Outcome<Unit>
+
     suspend fun send(serial: String, command: TalkbackCommand): Outcome<Unit>
 
-    suspend fun awaitSpeech(serial: String, timeout: Duration): List<String>
+    fun speech(serial: String): Flow<String>
 
     suspend fun events(serial: String): List<TalkbackEvent>
 

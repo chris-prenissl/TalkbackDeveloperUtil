@@ -11,7 +11,7 @@ class AdbClient(
     private val runner: ProcessRunner,
     private val adbPath: String = "adb",
     val serial: String? = null,
-) {
+) : ShellExecutor {
     companion object {
         fun parseDevices(output: String): List<AdbDevice> =
             output.lineSequence()
@@ -39,7 +39,7 @@ class AdbClient(
 
     fun forDevice(deviceSerial: String): AdbClient = AdbClient(runner, adbPath, deviceSerial)
 
-    suspend fun shell(command: String, timeoutMillis: Long = 10_000): ProcessResult =
+    override suspend fun shell(command: String, timeoutMillis: Long): ProcessResult =
         runner.run(base() + listOf("shell", command), timeoutMillis)
 
     suspend fun execute(vararg arguments: String, timeoutMillis: Long = 10_000): ProcessResult =

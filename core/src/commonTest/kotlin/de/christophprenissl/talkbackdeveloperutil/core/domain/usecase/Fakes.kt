@@ -7,28 +7,51 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEven
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.DeviceRepository
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.TalkbackRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
 class FakeDeviceRepository(var devices: List<Device>) : DeviceRepository {
-    override suspend fun devices(): List<Device> = devices
+    var lookups = 0
+
+    override suspend fun devices(): List<Device> {
+        lookups++
+        return devices
+    }
 }
 
-class FakeTalkbackRepository : TalkbackRepository {
+class FakeTalkbackRepository(private val scope: CoroutineScope) : TalkbackRepository {
+    private val speechFlow = MutableSharedFlow<String>(extraBufferCapacity = 16)
+
     val calls = mutableListOf<String>()
+    var connectOutcome: Outcome<Unit> = Outcome.Success(Unit)
     var sendOutcome: Outcome<Unit> = Outcome.Success(Unit)
-    var spoken: List<String> = emptyList()
+    var speechAfterSend: List<Pair<Duration, String>> = emptyList()
     var events: List<TalkbackEvent> = emptyList()
     var status = TalkbackStatus(developerTalkbackInstalled = true, developerTalkbackEnabled = false, stockEnabled = true)
 
+    override suspend fun connect(serial: String): Outcome<Unit> {
+        calls += "connect $serial"
+        return connectOutcome
+    }
+
     override suspend fun send(serial: String, command: TalkbackCommand): Outcome<Unit> {
         calls += "send $serial ${command.wireName}"
+        if (sendOutcome is Outcome.Success) {
+            scope.launch {
+                speechAfterSend.forEach { (delayBefore, text) ->
+                    delay(delayBefore)
+                    speechFlow.emit(text)
+                }
+            }
+        }
         return sendOutcome
     }
 
-    override suspend fun awaitSpeech(serial: String, timeout: Duration): List<String> {
-        calls += "awaitSpeech $serial"
-        return spoken
-    }
+    override fun speech(serial: String): Flow<String> = speechFlow
 
     override suspend fun events(serial: String): List<TalkbackEvent> = events
 

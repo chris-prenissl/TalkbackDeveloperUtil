@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Device
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ConnectDevice
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetTalkbackStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallDeveloperTalkback
@@ -27,6 +28,7 @@ import kotlin.time.Duration.Companion.seconds
 
 class RemoteControlViewModel(
     private val getDevices: GetDevices,
+    private val connectDevice: ConnectDevice,
     private val performCommand: PerformTalkbackCommand,
     private val getStatus: GetTalkbackStatus,
     private val setDeveloperTalkbackEnabled: SetDeveloperTalkbackEnabled,
@@ -42,6 +44,7 @@ class RemoteControlViewModel(
 
     private var modelState = RemoteControlModelState(apkPath = defaultApkPath)
     private var nextEntryId = 0L
+    private var connectedSerial: String? = null
     private val operationLock = Mutex()
     private val mutableState = MutableStateFlow(modelState.toViewState())
     private val messageChannel = Channel<String>(Channel.BUFFERED)
@@ -62,7 +65,7 @@ class RemoteControlViewModel(
         when (event) {
             RemoteControlEvent.RefreshClicked -> scope.launch { refreshNow() }
             is RemoteControlEvent.DeviceSelected -> selectDevice(event.serial)
-            is RemoteControlEvent.CommandClicked -> performCommand(event.command)
+            is RemoteControlEvent.CommandClicked -> sendCommand(event.command)
             RemoteControlEvent.ToggleDeveloperTalkbackClicked -> toggleDeveloperTalkback()
             RemoteControlEvent.InstallClicked -> installDeveloperTalkback()
             is RemoteControlEvent.ApkPathChanged -> update { copy(apkPath = event.path) }
@@ -75,11 +78,13 @@ class RemoteControlViewModel(
         scope.launch { refreshNow() }
     }
 
-    private fun performCommand(command: TalkbackCommand) = operate {
-        val serial = modelState.selectedSerial ?: return@operate
-        when (val outcome = performCommand(command, serial)) {
-            is Outcome.Success -> recordSpeech(command, outcome.value)
-            is Outcome.Failure -> showMessage(outcome.message)
+    private fun sendCommand(command: TalkbackCommand) {
+        val serial = modelState.selectedSerial ?: return
+        scope.launch {
+            when (val outcome = performCommand(command, serial)) {
+                is Outcome.Success -> recordSpeech(command, outcome.value)
+                is Outcome.Failure -> showMessage(outcome.message)
+            }
         }
     }
 
@@ -118,6 +123,9 @@ class RemoteControlViewModel(
     private suspend fun reload() {
         val devices = getDevices()
         val selected = keepOrChooseReady(devices, modelState.selectedSerial)
+        if (selected != null && selected != connectedSerial && connectDevice(selected) is Outcome.Success) {
+            connectedSerial = selected
+        }
         val status = selected?.let { (getStatus(it) as? Outcome.Success)?.value }
         update { copy(devices = devices, selectedSerial = selected, status = status) }
     }

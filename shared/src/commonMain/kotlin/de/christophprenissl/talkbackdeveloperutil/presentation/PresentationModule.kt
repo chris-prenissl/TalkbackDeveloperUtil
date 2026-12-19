@@ -9,6 +9,7 @@ fun presentationModule(defaultApkPath: String): Module = module {
     viewModel {
         RemoteControlViewModel(
             getDevices = get(),
+            connectDevice = get(),
             performCommand = get(),
             getStatus = get(),
             setDeveloperTalkbackEnabled = get(),

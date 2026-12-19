@@ -6,7 +6,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
-class JvmProcessRunner : ProcessRunner {
+class JvmProcessRunner : ProcessRunner, ProcessStreamer {
+    override fun start(command: List<String>): RunningProcess =
+        JvmRunningProcess(ProcessBuilder(command).redirectErrorStream(true).start())
+
     override suspend fun run(command: List<String>, timeoutMillis: Long): ProcessResult =
         withContext(Dispatchers.IO) {
             val process = try {
