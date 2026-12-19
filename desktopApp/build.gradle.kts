@@ -8,6 +8,9 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+val appName = "Talkback Developer Util"
+val bundleId = "de.christophprenissl.talkbackdeveloperutil"
+
 val talkbackDirectory = rootProject.layout.projectDirectory.dir("third_party/talkback")
 
 val sdkPath = providers.environmentVariable("ANDROID_HOME")
@@ -79,9 +82,14 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "de.christophprenissl.talkbackdeveloperutil"
+            packageName = appName
             packageVersion = providers.gradleProperty("appVersion").getOrElse("1.0.0")
             modules("java.prefs", "jdk.unsupported")
+
+            macOS {
+                bundleID = bundleId
+                dockName = appName
+            }
         }
     }
 }

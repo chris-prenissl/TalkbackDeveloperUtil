@@ -47,6 +47,7 @@ Plain Kotlin/JVM module, thin launcher.
 - It starts Koin (`KoinApplication` with `jvmPlatformModule`, `coreModule`, `presentationModule` and a desktop module for `LogExporter` and `ClipboardWriter`).
 - It calls `App` from `:shared`.
 - It owns the native packaging config (`compose.desktop.application`, main class `de.christophprenissl.talkbackdeveloperutil.MainKt`).
+- App name is `Talkback Developer Util` (`packageName`, dock name, window title from `Strings.App.TITLE`). The bundle id stays `de.christophprenissl.talkbackdeveloperutil` (`macOS.bundleID`).
 
 ### `:core`
 
@@ -65,7 +66,7 @@ Dependencies point inward: `data` -> `domain`, never the reverse.
 **`data`** (adb implementations)
 
 - `data.process`: the `ProcessRunner` (one-shot) and `ProcessStreamer` (long-lived `RunningProcess`) seams, both implemented by `JvmProcessRunner` in jvmMain.
-- `data.adb`: `AdbClient` and `AdbDeviceRepository`.
+- `data.adb`: `AdbClient`, `AdbDeviceRepository` and `AdbLocator` (jvmMain). The locator finds `adb` without relying on the `PATH` (`ADB_PATH`, `PATH`, `ANDROID_HOME`/`ANDROID_SDK_ROOT`, default SDK folders, Homebrew), because an app started from Finder has a minimal `PATH`. Desktop app and MCP server both use it.
 - `data.talkback`: `AdbTalkbackRepository`, which keeps one `TalkbackConnection` per device:
   - A persistent `adb shell` (`AdbShellSession`). Commands are written to its stdin and end with a marker line, so a click costs no process spawn.
   - A persistent `adb logcat` (`TalkbackEventStream`). Speech arrives as a `SharedFlow`, no polling.
@@ -180,7 +181,7 @@ Build and register:
 Runtime:
 
 - Needs `java` 21 on the PATH. The machine default is 21 (`export JAVA_HOME=$(/usr/libexec/java_home -v 21)` in `~/.zshrc`). A Java 17 default fails with `UnsupportedClassVersionError`.
-- `ADB_PATH` overrides the adb binary.
+- `ADB_PATH` overrides the adb binary; otherwise `AdbLocator` finds it.
 - Stdout belongs to the protocol. `Main.kt` points `System.out` at stderr so library log output (kotlin-logging prints a banner) cannot corrupt the stream.
 - The server exits when stdin reaches end of input (the MCP shutdown signal) instead of relying on the SDK's `onClose`, which sometimes never fired and left the process running.
 

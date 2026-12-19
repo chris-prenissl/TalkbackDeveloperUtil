@@ -1,5 +1,6 @@
 package de.christophprenissl.talkbackdeveloperutil.mcp
 
+import de.christophprenissl.talkbackdeveloperutil.core.data.adb.AdbLocator
 import de.christophprenissl.talkbackdeveloperutil.core.di.coreModule
 import de.christophprenissl.talkbackdeveloperutil.core.di.jvmPlatformModule
 import io.ktor.utils.io.streams.asInput
@@ -20,7 +21,7 @@ private const val SESSION_CLOSE_TIMEOUT_MILLIS = 2_000L
 fun main() {
     val protocolOutput = System.out
     System.setOut(System.err)
-    val adbPath = System.getenv("ADB_PATH") ?: "adb"
+    val adbPath = AdbLocator().locate()
     val koin = startKoin { modules(jvmPlatformModule, coreModule(adbPath), mcpModule) }.koin
     val server = createTalkbackServer(koin.get<TalkbackTools>())
     val shutdownRequested = CompletableDeferred<Unit>()

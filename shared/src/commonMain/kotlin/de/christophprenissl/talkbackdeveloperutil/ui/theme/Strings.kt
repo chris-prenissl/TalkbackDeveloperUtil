@@ -4,7 +4,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackComm
 
 object Strings {
     object App {
-        const val TITLE = "TalkBack Remote"
+        const val TITLE = "Talkback Developer Util"
         const val OPEN_MENU = "Open menu"
         const val OPEN_MCP_SETUP = "MCP server setup"
         const val REFRESH_DEVICES = "Refresh devices"
