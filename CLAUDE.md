@@ -1,0 +1,39 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+Kotlin Multiplatform + Compose Multiplatform project, currently targeting **Desktop (JVM) only**. Package root: `de.christophprenissl.talkbackdeveloperutil`. Still near-template state (`App.kt` is the stock "Click me!" sample).
+
+## Commands
+
+- Run desktop app: `./gradlew :desktopApp:run`
+- Run with hot reload: `./gradlew :desktopApp:hotRun --auto`
+- All shared tests: `./gradlew :shared:jvmTest`
+- Single test: `./gradlew :shared:jvmTest --tests "de.christophprenissl.talkbackdeveloperutil.SharedCommonTest"` (append `.methodName` for one method)
+- Package installers (Dmg/Msi/Deb): `./gradlew :desktopApp:packageDistributionForCurrentOS`
+
+No lint/format tooling configured (only `kotlin.code.style=official`).
+
+## Architecture
+
+Two Gradle modules (`settings.gradle.kts`):
+
+- `:shared` — KMP library (`jvm()` target only). Holds all UI and logic. Source sets: `commonMain`, `commonTest`, `jvmMain`, `jvmTest`. Compose resources live in `shared/src/commonMain/composeResources`; generated accessors are `talkbackdeveloperutil.shared.generated.resources.Res`.
+- `:desktopApp` — plain Kotlin/JVM module, thin launcher. `main.kt` opens a Compose `Window` and calls `App()` from `:shared`. Owns native packaging config (`compose.desktop.application`, main class `de.christophprenissl.talkbackdeveloperutil.MainKt`).
+
+Platform abstraction uses `expect`/`actual`: `Platform` interface + `expect fun getPlatform()` in `commonMain`, JVM `actual` in `jvmMain/Platform.jvm.kt`. Adding a new target means adding an `actual` per target in its source set.
+
+Put new UI/logic in `:shared/commonMain`; keep `:desktopApp` limited to window/packaging concerns.
+
+## Tooling
+
+- Serena MCP (LSP-backed symbol search/edit, Kotlin language server) is configured in `.mcp.json`, project config in `.serena/project.yml`. Prefer its symbol tools over grep for navigating Kotlin code. Requires `uv` (`brew install uv`).
+- Project skills in `.claude/skills/` cover Compose Multiplatform, focus/keyboard navigation, state/effects, performance, coroutines/Flow, and `gradle-run`.
+
+## Build config notes
+
+- Dependencies and versions are in the version catalog `gradle/libs.versions.toml`; modules use `libs.*` aliases. Root `build.gradle.kts` only declares plugins with `apply false`.
+- Gradle configuration cache and build cache are enabled (`gradle.properties`). JVM toolchain resolved via foojay plugin; `gradle/gradle-daemon-jvm.properties` pins the daemon JVM.
+- `local.properties` is machine-specific; don't commit changes to it.

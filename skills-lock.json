@@ -1,0 +1,47 @@
+{
+  "skills": {
+    "compose-focus-navigation": {
+      "commit": "43d3d07b6e3595f25e919c7b39022e8b973532df",
+      "computedHash": "664bcef7823350b8f16f3541adca4fcf331874113d8e28c47c09ee92de069f86",
+      "skillPath": "skills/compose-focus-navigation/SKILL.md",
+      "source": "chrisbanes/skills",
+      "sourceType": "github"
+    },
+    "compose-multiplatform": {
+      "commit": "b7f831ddcd36e1bc11f30c050a8ffccb15b57de0",
+      "computedHash": "53c069d982cff42fe0efd564185e5a1c00a9c0da09a498c3945034d2ada394af",
+      "skillPath": "skills/_jutsu/compose-multiplatform/SKILL.md",
+      "source": "AThevon/genjutsu",
+      "sourceType": "github"
+    },
+    "compose-performance": {
+      "commit": "43d3d07b6e3595f25e919c7b39022e8b973532df",
+      "computedHash": "51273f9d67a269c8fd09403c243fdfc44fdc2cc7a7d6ac02cd721fb93dea907b",
+      "skillPath": "skills/compose-performance/SKILL.md",
+      "source": "chrisbanes/skills",
+      "sourceType": "github"
+    },
+    "compose-state-and-effects": {
+      "commit": "43d3d07b6e3595f25e919c7b39022e8b973532df",
+      "computedHash": "f4c989c78d7d8016e1513cea79047dcec2f154a71c96e8ebdab12f187290f2c4",
+      "skillPath": "skills/compose-state-and-effects/SKILL.md",
+      "source": "chrisbanes/skills",
+      "sourceType": "github"
+    },
+    "gradle-run": {
+      "commit": "43d3d07b6e3595f25e919c7b39022e8b973532df",
+      "computedHash": "8a3b940ab921e5354fad7fa33dce4ee0163f14d4b498896217f35fd8cfa72ec5",
+      "skillPath": "skills/gradle-run/SKILL.md",
+      "source": "chrisbanes/skills",
+      "sourceType": "github"
+    },
+    "kotlin-concurrency-and-flow": {
+      "commit": "43d3d07b6e3595f25e919c7b39022e8b973532df",
+      "computedHash": "1f927b76c33bfb2055e3590d645a222f2e2f1c32383c66f32c3ff7f85509c098",
+      "skillPath": "skills/kotlin-concurrency-and-flow/SKILL.md",
+      "source": "chrisbanes/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
