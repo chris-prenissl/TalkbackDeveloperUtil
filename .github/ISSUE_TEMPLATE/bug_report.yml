@@ -1,5 +1,6 @@
 name: Bug report
 description: Something does not work as expected
+title: "[Bug]: "
 labels: [bug]
 body:
   - type: textarea
@@ -43,3 +44,10 @@ body:
       label: Logs
       description: The exported TalkBack log or the app output. Remove anything private.
       render: text
+  - type: checkboxes
+    id: duplicates
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues and found no report for this.
+          required: true
