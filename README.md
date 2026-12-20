@@ -18,7 +18,7 @@ Unofficial tool. It is not affiliated with, endorsed by or sponsored by Google. 
 
 ## Technologies
 
-_Kotlin Multiplatform_ | _Compose Multiplatform_ | _Koin_ | _adb_ | _TalkBack_ | _MCP_ | _Gradle_ | _GitHub Actions_
+_Kotlin Multiplatform_ | _Compose Multiplatform_ | _Koin_ | _adb_ | _TalkBack_ | _MCP_ | _Java_ | _Talkback_
 
 ## Images
 
