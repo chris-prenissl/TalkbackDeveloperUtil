@@ -28,17 +28,6 @@ class AdbClient(
                 .toList()
     }
 
-    private fun base(): List<String> =
-        buildList {
-            add(adbPath)
-            if (serial != null) {
-                add("-s")
-                add(serial)
-            }
-        }
-
-    fun forDevice(deviceSerial: String): AdbClient = AdbClient(runner, adbPath, deviceSerial)
-
     override suspend fun shell(command: String, timeoutMillis: Long): ProcessResult =
         runner.run(base() + listOf("shell", command), timeoutMillis)
 
@@ -49,4 +38,15 @@ class AdbClient(
         val result = runner.run(listOf(adbPath, "devices", "-l"))
         return if (result.isSuccess) parseDevices(result.stdout) else emptyList()
     }
+
+    fun forDevice(deviceSerial: String): AdbClient = AdbClient(runner, adbPath, deviceSerial)
+
+    private fun base(): List<String> =
+        buildList {
+            add(adbPath)
+            if (serial != null) {
+                add("-s")
+                add(serial)
+            }
+        }
 }
