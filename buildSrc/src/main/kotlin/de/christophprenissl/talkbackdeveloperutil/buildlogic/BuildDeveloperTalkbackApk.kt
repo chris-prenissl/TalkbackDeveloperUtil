@@ -6,6 +6,7 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
+import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.Nested
@@ -28,6 +29,14 @@ abstract class BuildDeveloperTalkbackApk @Inject constructor(
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sources: ConfigurableFileCollection
 
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val signingKeystore: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val signingInitScript: RegularFileProperty
+
     @get:Internal
     abstract val androidSdkPath: Property<String>
 
@@ -45,7 +54,14 @@ abstract class BuildDeveloperTalkbackApk @Inject constructor(
         }
         execOperations.exec {
             workingDir = directory
-            commandLine("./gradlew", "assemblePhoneDebug", "--console=plain")
+            commandLine(
+                "./gradlew",
+                "assemblePhoneDebug",
+                "--init-script",
+                signingInitScript.get().asFile.absolutePath,
+                "-PdeveloperTalkbackKeystore=${signingKeystore.get().asFile.absolutePath}",
+                "--console=plain",
+            )
             environment("JAVA_HOME", javaLauncher.get().metadata.installationPath.asFile.absolutePath)
             environment("ANDROID_HOME", androidSdkPath.get())
         }

@@ -11,8 +11,6 @@ plugins {
 val appName = "Talkback Developer Util"
 val bundleId = "de.christophprenissl.talkbackdeveloperutil"
 
-val talkbackDirectory = rootProject.layout.projectDirectory.dir("third_party/talkback")
-
 val sdkPath = providers.environmentVariable("ANDROID_HOME")
     .orElse(providers.environmentVariable("ANDROID_SDK_ROOT"))
     .orElse(
@@ -40,6 +38,8 @@ val buildDeveloperTalkbackApk = tasks.register<BuildDeveloperTalkbackApk>("build
             )
         },
     )
+    signingKeystore.set(rootProject.layout.projectDirectory.file("signing/developer-talkback-debug.keystore"))
+    signingInitScript.set(rootProject.layout.projectDirectory.file("signing/developer-talkback-signing.init.gradle.kts"))
     androidSdkPath.set(sdkPath)
     javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) })
     apk.set(talkbackDirectory.file("build/outputs/apk/phone/debug/talkback-phone-debug.apk"))

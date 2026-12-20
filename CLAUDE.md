@@ -97,6 +97,13 @@ The APK is not committed. Gradle builds it from the submodule.
 - `processResources` bundles the result as `talkback/developer-talkback.apk`.
 - Every run, `hotRun` and packaging task therefore builds it first.
 
+Signing:
+
+- The task always signs with `signing/developer-talkback-debug.keystore` (alias `androiddebugkey`, password `android`), so local and CI builds carry one key and `adb install -r` never hits a signature mismatch.
+- `signing/developer-talkback-signing.init.gradle.kts` is passed with `--init-script` and points the submodule's `signingConfigs.debug` at the keystore given by `-PdeveloperTalkbackKeystore`. No fork change is needed.
+- The key is public on purpose (a debug key, not a secret). Never reuse it for a release or store build.
+- A build made by hand in the dev clone uses `~/.android/debug.keystore` unless run with `--init-script <repo>/signing/developer-talkback-signing.init.gradle.kts -PdeveloperTalkbackKeystore=<repo>/signing/developer-talkback-debug.keystore`.
+
 Caching behaviour:
 
 - Inputs are the submodule sources minus build output and generated files.
