@@ -87,6 +87,10 @@ val buildDeveloperTalkbackApk = tasks.register<BuildDeveloperTalkbackApk>("build
 evaluationDependsOn(":mcpServer")
 
 tasks.processResources {
+    from(rootProject.layout.projectDirectory) {
+        include("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md")
+        into("legal")
+    }
     from(buildDeveloperTalkbackApk.map { it.apk }) {
         into("talkback")
         rename { "developer-talkback.apk" }

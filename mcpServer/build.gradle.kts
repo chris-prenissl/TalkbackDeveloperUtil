@@ -13,6 +13,16 @@ application {
     applicationName = "talkback-mcp"
 }
 
+distributions {
+    main {
+        contents {
+            from(rootProject.layout.projectDirectory) {
+                include("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md")
+            }
+        }
+    }
+}
+
 dependencies {
     implementation(project(":core"))
     implementation(platform(libs.ktor.bom))

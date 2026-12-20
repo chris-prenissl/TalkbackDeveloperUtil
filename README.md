@@ -12,6 +12,10 @@ Find the macOS app, the developer TalkBack APK and the MCP server on the [releas
 
 Unofficial tool. It is not affiliated with, endorsed by or sponsored by Google. TalkBack and Android are trademarks of Google LLC.
 
+> **For debugging only. Do not trust the signing certificate of the developer TalkBack APK.**
+>
+> The developer TalkBack is a debuggable build with a remote control hook.
+
 ## Technologies
 
 _Kotlin Multiplatform_ | _Compose Multiplatform_ | _Koin_ | _adb_ | _TalkBack_ | _MCP_ | _Gradle_ | _GitHub Actions_
@@ -38,7 +42,7 @@ Both need `adb` and a device or emulator, see https://developer.android.com/tool
 Prerequisites when running from source: Git, and the Android SDK with platform `android-36` and NDK `28.2.13676358` (set `ANDROID_HOME` or `sdk.dir` in `local.properties`, see https://developer.android.com/studio/install). Gradle downloads the JDKs it needs. The released DMG needs none of this.
 
 1. Get the app.
-   - Released DMG: download it from the [releases page](https://github.com/chris-prenissl/TalkbackDeveloperUtil/releases). It is unsigned: on first open, right-click and choose Open.
+   - Released DMG: download it from the [releases page](https://github.com/chris-prenissl/TalkbackDeveloperUtil/releases). It is signed with a Developer ID certificate and notarized by Apple, so it opens normally. Check the file against `SHA256SUMS.txt` from the release.
    - From source: clone with the submodule, then start it. The TalkBack APK is built from the submodule on the first run (about a minute, then cached).
 
      ```bash
@@ -288,4 +292,6 @@ Only the repository owner can run it, and only through the `release` environment
 
 This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
 
-The bundled developer TalkBack is a modified build of Google's TalkBack, also Apache-2.0, see [NOTICE](NOTICE). Its source is in the [fork](https://github.com/chris-prenissl/talkback).
+The bundled developer TalkBack is a modified build of Google's TalkBack, also Apache-2.0, see [NOTICE](NOTICE). Its source is in the [fork](https://github.com/chris-prenissl/talkback). Other bundled components, among them the LGPL libraries inside the developer TalkBack, are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The DMG, the MCP zip and every release carry `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.md`.
+
+Anything on the device that can send the developer TalkBack's broadcast can drive TalkBack (see the debugging-only warning at the top). The MCP server hands the text that TalkBack speaks to the AI tool you connect, so that text can reach your AI provider.

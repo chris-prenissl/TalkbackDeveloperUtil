@@ -6,6 +6,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- Debugging-only warning in the README and in the developer TalkBack panel: the APK is signed with a public debug key and its signature must not be trusted.
+- App icon for the desktop app and its installers, built from the Material `accessibility_new` icon (Apache 2.0).
+- The developer TalkBack shows as "Developer TalkBack (unofficial)" with its own icon, so it is not mistaken for Google's TalkBack.
+- `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.md` (including the LGPL libraries inside the developer TalkBack) ship in the DMG, in the MCP zip and as release assets.
 - Desktop remote control for TalkBack on adb devices and emulators (Compose Multiplatform, macOS releases).
 - Developer TalkBack build from the fork, bundled and installable, with enable, disable and uninstall.
 - Speech log with hide and export.

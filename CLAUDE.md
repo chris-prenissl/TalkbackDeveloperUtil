@@ -114,6 +114,7 @@ Caching behaviour:
 Other notes:
 
 - `processResources` also bundles `:mcpServer:distZip` as `talkback/talkback-mcp.zip` for the MCP setup dialog.
+- `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.md` (repo root) are bundled into the desktop resources (`legal/`), the MCP zip and the release assets (Apache 2.0 needs the license with every binary, the APK contains LGPL libraries). Update `THIRD_PARTY_NOTICES.md` when a dependency or a TalkBack library changes.
 - The submodule must be initialised.
 - `:core` tests and `:mcpServer` do not build the APK.
 - `InstallDeveloperTalkback` takes the path from `DeveloperApkSource`: the custom path from settings if set, else the bundled APK extracted to the temp dir.
