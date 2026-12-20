@@ -61,6 +61,13 @@ fun RemoteControlScreen(
         )
     }
 
+    if (state.isReplaceInstallConfirmationVisible) {
+        ReplaceInstallDialog(
+            onConfirm = { onEvent(RemoteControlEvent.ReplaceInstallConfirmed) },
+            onDismiss = { onEvent(RemoteControlEvent.ReplaceInstallDismissed) },
+        )
+    }
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {

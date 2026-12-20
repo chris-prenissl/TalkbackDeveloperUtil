@@ -30,5 +30,6 @@ object Dimens {
     const val WIDE_CONTROLS_WEIGHT = 1.7f
 
     val DialogMaxWidth = 760.dp
+    val ConfirmDialogMaxWidth = 440.dp
     val DialogContentMaxHeight = 520.dp
 }

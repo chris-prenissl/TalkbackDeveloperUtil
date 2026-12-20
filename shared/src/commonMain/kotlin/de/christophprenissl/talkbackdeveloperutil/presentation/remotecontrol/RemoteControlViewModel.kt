@@ -85,6 +85,8 @@ class RemoteControlViewModel(
             RemoteControlEvent.ToggleDeveloperTalkbackClicked -> toggleDeveloperTalkback()
             RemoteControlEvent.InstallClicked -> installOnDevice()
             RemoteControlEvent.UninstallClicked -> uninstallFromDevice()
+            RemoteControlEvent.ReplaceInstallConfirmed -> replaceInstallOnDevice()
+            RemoteControlEvent.ReplaceInstallDismissed -> update { copy(isReplaceInstallConfirmationVisible = false) }
             is RemoteControlEvent.ShowTalkbackLogChanged -> updateSettings { it.copy(showTalkbackLog = event.visible) }
             is RemoteControlEvent.ApkPathOverrideChanged -> updateSettings { it.copy(apkPathOverride = event.path) }
             RemoteControlEvent.ExportLogClicked -> exportLog()
