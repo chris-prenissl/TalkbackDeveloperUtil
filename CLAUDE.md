@@ -60,18 +60,18 @@ Dependencies point inward: `data` -> `domain`, never the reverse.
 - `Outcome`.
 - Models: `Device`, `TalkbackCommand`, `TalkbackEvent`, `TalkbackStatus`, `AppSettings`, `McpServerStatus`.
 - Repository interfaces: `DeviceRepository`, `TalkbackRepository`, `SettingsRepository`, `DeveloperApkSource`, `McpServerInstaller`.
-- One use case per action: `GetDevices`, `ResolveDevice`, `ConnectDevice`, `PerformTalkbackCommand`, `ObserveSettings`, `UpdateSettings`, `GetMcpServerStatus`, `InstallMcpServer`, `GetTalkbackStatus`, `SetDeveloperTalkbackEnabled`, `InstallDeveloperTalkback`, `UninstallDeveloperTalkback`, `ReadTalkbackEvents`.
+- One use case per action: `GetDevices`, `ResolveDevice`, `ConnectDevice`, `PerformTalkbackCommand`, `ObserveSettings`, `UpdateSettings`, `GetMcpServerStatus`, `InstallMcpServer`, `GetTalkbackStatus`, `SetDeveloperTalkbackEnabled`, `SetSpeechMuted`, `InstallDeveloperTalkback`, `UninstallDeveloperTalkback`, `ReadTalkbackEvents`.
 - Pure Kotlin, tested with fake repositories.
 
 **`data`** (adb implementations)
 
 - `data.process`: the `ProcessRunner` (one-shot) and `ProcessStreamer` (long-lived `RunningProcess`) seams, both implemented by `JvmProcessRunner` in jvmMain.
 - `data.adb`: `AdbClient`, `AdbDeviceRepository` and `AdbLocator` (jvmMain). The locator finds `adb` without relying on the `PATH` (`ADB_PATH`, `PATH`, `ANDROID_HOME`/`ANDROID_SDK_ROOT`, default SDK folders, Homebrew), because an app started from Finder has a minimal `PATH`. Desktop app and MCP server both use it.
-- `data.talkback`: `AdbTalkbackRepository`, which keeps one `TalkbackConnection` per device:
+- `data.talkback`: `TalkbackDevices` (a Koin singleton) keeps one `TalkbackSetup` and one `TalkbackRemote` per serial, so nothing is rebuilt per call. `AdbTalkbackRepository` uses it and keeps one `TalkbackConnection` per device:
   - A persistent `adb shell` (`AdbShellSession`). Commands are written to its stdin and end with a marker line, so a click costs no process spawn.
   - A persistent `adb logcat` (`TalkbackEventStream`). Speech arrives as a `SharedFlow`, no polling.
 - `TalkbackRemote` sends commands with `cmd activity broadcast` (much faster than `am broadcast`).
-- `TalkbackSetup` enables or disables the developer TalkBack through `enabled_accessibility_services` and installs with `adb install -r -g`.
+- `TalkbackSetup` enables or disables the developer TalkBack through `enabled_accessibility_services` and installs with `adb install -r -g`. When the device holds a build signed with another key (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), the install fails with `FailureKind.SignatureMismatch`. The app then asks for confirmation (`ReplaceInstallDialog`); on confirm it runs the install again with `replaceIfSignedDifferently`, which uninstalls that build, installs and turns the service back on if it was on.
 
 **`di`** (Koin)
 
@@ -261,6 +261,12 @@ Reading output:
 Notes:
 
 - Command names live in `RemoteCommands.java` and map to TalkBack shortcut actions.
+- Speech commands live in `RemoteSpeechControl.java`:
+  - `mute_speech` sets the TTS volume to 0 and turns on the on-device speech overlay (the "Display speech output" developer setting), remembering the previous overlay state.
+  - `unmute_speech` restores both.
+  - `speech_state` replies `data="muted=<true|false>"`.
+- TalkBack's own voice feedback toggle (`TOGGLE_VOICE_FEEDBACK`) is not used: it returns early in `SpeechControllerImpl.speak`, so nothing reaches the log or the overlay while it is off.
+- An older developer TalkBack rejects the speech commands (result 1). The app then asks for an update; `speech_state` counts as not muted.
 - Only one TalkBack may be enabled at a time, so disable the stock `com.google.android.marvin.talkback` service first.
 
 ### Building TalkBack

@@ -64,6 +64,7 @@ The released DMG is unsigned: on first open, right-click and choose Open.
 In the desktop app:
 
 - Press the control buttons. Spoken output appears in the log, which you can export.
+- Top bar speaker icon: mutes TalkBack (the emulator stays quiet) and shows its output on the device screen.
 - Top bar MCP icon: installs the MCP server and shows a copyable config per AI tool (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI, Codex).
 - Hamburger menu: hide the log, set a custom APK path.
 

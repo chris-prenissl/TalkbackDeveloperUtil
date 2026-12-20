@@ -9,6 +9,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Desktop remote control for TalkBack on adb devices and emulators (Compose Multiplatform, macOS releases).
 - Developer TalkBack build from the fork, bundled and installable, with enable, disable and uninstall.
 - Speech log with hide and export.
+- The bundled developer TalkBack is always signed with a debug keystore kept in the repository, so local and CI builds update each other.
+- Update asks before replacing a developer TalkBack signed with another key, instead of failing.
+- Mute button: silences TalkBack, shows its output on the device screen and keeps the speech log visible while muted.
 - MCP server (`list_devices`, `talkback_command`, `talkback_events`) with copyable configs for Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI and Codex.
 - `adb` lookup that works when the app is started from Finder (`ADB_PATH`, `PATH`, `ANDROID_HOME`, default SDK folders, Homebrew).
 - Apache-2.0 license, notice for the bundled TalkBack, security policy, contributing guide and CI.
