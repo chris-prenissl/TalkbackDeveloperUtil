@@ -9,8 +9,12 @@ Licensed under the Apache License, Version 2.0.
 Source of the modified build: https://github.com/chris-prenissl/talkback
 Source of the original: https://github.com/google/talkback
 The modifications add a debug-only remote control hook (see the commits on the
-main branch of the fork). The application id is changed to com.android.talkback
-so the build installs next to the stock TalkBack.
+main branch of the fork) and replace the name and the icon, so the build shows
+as Developer TalkBack (unofficial) and not as Google's TalkBack. The application
+id is changed to com.android.talkback so the build installs next to the stock
+TalkBack.
 
 TalkBack and Android are trademarks of Google LLC. This project is not
 affiliated with, endorsed by or sponsored by Google.
+
+The developer TalkBack contains further components under other licenses, among them the LGPL libraries liblouis and BRLTTY. See THIRD_PARTY_NOTICES.md.

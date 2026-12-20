@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Accessibility
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +54,15 @@ fun SetupPanel(
                 Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(Dimens.IconSmall))
                 Text(setup.installLabel, modifier = Modifier.padding(start = Dimens.ItemSpacing))
             }
+        }
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Dimens.ItemSpacing)) {
+            Icon(
+                Icons.Rounded.WarningAmber,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(Dimens.IconSmall),
+            )
+            HelperText(Strings.Setup.DEBUG_ONLY_WARNING)
         }
     }
 }

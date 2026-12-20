@@ -18,7 +18,7 @@ The app and the MCP server run on your machine and control devices you connected
 
 The developer TalkBack is a debuggable build with a remote control hook. Anything on the device that can send the broadcast `com.android.talkback.remote.COMMAND` can drive TalkBack. Use it on test devices and emulators, not on a personal phone.
 
-The developer TalkBack APK is a debug build signed with the debug keystore in `signing/`. The released macOS app is not code signed. Check the file against `SHA256SUMS.txt` from the release before opening it.
+The developer TalkBack APK is a debug build signed with the debug keystore in `signing/`. Check the files against `SHA256SUMS.txt` from the release before opening it.
 
 ## Supported versions
 
