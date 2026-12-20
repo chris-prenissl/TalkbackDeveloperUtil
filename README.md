@@ -22,6 +22,7 @@ _Kotlin Multiplatform_ | _Compose Multiplatform_ | _Koin_ | _adb_ | _TalkBack_ |
 
 ## Images
 
+<img src="screenshots/demo.gif" alt="Demo of the desktop app" height="400"/>
 <img src="screenshots/desktop.png" alt="Desktop layout" height="400"/>
 <img src="screenshots/narrow.png" alt="Narrow layout" height="400"/>
 
