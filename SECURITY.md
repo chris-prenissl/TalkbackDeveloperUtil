@@ -13,7 +13,7 @@ The app and the MCP server run on your machine and control devices you connected
 - `adb` is always started with an argument list, never through a shell.
 - A device serial is accepted only if it matches a connected, ready device.
 - TalkBack commands are built only from the fixed command names in `TalkbackCommand`.
-- The MCP server exposes `list_devices`, `talkback_command` and `talkback_events`. It cannot install, uninstall or run arbitrary commands.
+- The MCP server exposes `help`, `list_devices`, `talkback_command` and `talkback_events`. It cannot install, uninstall or run arbitrary commands.
 - Installing the developer TalkBack uses the bundled APK or the file you chose in the settings.
 
 The developer TalkBack is a debuggable build with a remote control hook. Anything on the device that can send the broadcast `com.android.talkback.remote.COMMAND` can drive TalkBack. Use it on test devices and emulators, not on a personal phone.

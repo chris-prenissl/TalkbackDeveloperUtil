@@ -4,8 +4,13 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackComm
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
+import io.modelcontextprotocol.kotlin.sdk.types.GetPromptResult
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
+import io.modelcontextprotocol.kotlin.sdk.types.PromptMessage
+import io.modelcontextprotocol.kotlin.sdk.types.Role
 import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
+import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.JsonArray
@@ -16,9 +21,27 @@ import kotlinx.serialization.json.putJsonObject
 
 fun createTalkbackServer(tools: TalkbackTools): Server {
     val server = Server(
-        Implementation(name = "talkback-developer-util", version = "0.1.0"),
-        ServerOptions(capabilities = ServerCapabilities(tools = ServerCapabilities.Tools(listChanged = false))),
+        Implementation(name = "talkback-developer-util", version = "1.0.0"),
+        ServerOptions(
+            capabilities = ServerCapabilities(
+                tools = ServerCapabilities.Tools(listChanged = false),
+                prompts = ServerCapabilities.Prompts(listChanged = false),
+            ),
+        ),
+        HelpGuide.INSTRUCTIONS,
     )
+    server.addTool(
+        name = HelpGuide.TOOL_NAME,
+        description = "How to use this TalkBack server: the tools, the command names, a typical walk through a screen and what to do when nothing happens. Call it first when unsure.",
+        inputSchema = ToolSchema(properties = buildJsonObject {}),
+        toolAnnotations = ToolAnnotations(readOnlyHint = true),
+    ) { CallToolResult(content = listOf(TextContent(HelpGuide.text))) }
+    server.addPrompt(
+        name = HelpGuide.PROMPT_NAME,
+        description = "Explains how to use the TalkBack tools and walk a screen.",
+    ) {
+        GetPromptResult(messages = listOf(PromptMessage(Role.User, TextContent(HelpGuide.text))))
+    }
     server.addTool(
         name = "list_devices",
         description = "List adb devices and emulators with their state and model.",
