@@ -30,12 +30,16 @@ subprojects {
     }
 }
 
+fun Project.hasTests() = projectDir.resolve("src").listFiles().orEmpty().any {
+    it.isDirectory && it.name.lowercase().endsWith("test")
+}
+
 val measuredDirectories = subprojects.map { it.projectDir } + file("buildSrc")
 
 val coverageReport = tasks.register<JacocoReport>("coverageReport") {
     group = "verification"
     description = "Runs the unit tests and writes one merged JaCoCo coverage report of every module."
-    dependsOn(subprojects.map { it.tasks.withType<Test>() })
+    dependsOn(subprojects.filter { it.hasTests() }.map { it.tasks.withType<Test>() })
     dependsOn(subprojects.map { module -> module.tasks.matching { it.name == "compileKotlin" || it.name == "compileKotlinJvm" } })
     executionData.setFrom(subprojects.map { module -> fileTree(module.layout.buildDirectory.dir("jacoco")) { include("*.exec") } })
     classDirectories.setFrom(

@@ -303,7 +303,7 @@ Native code:
 
 ## Build config notes
 
-- Dependencies and versions are in the version catalog `gradle/libs.versions.toml`; modules use `libs.*` aliases. Root `build.gradle.kts` declares plugins with `apply false` and holds the merged `coverageReport` task (JaCoCo, version in the catalog). Every module and `buildSrc` is included automatically. Every module must have `jacoco` in its `plugins {}` block, the build fails otherwise; the root sets the JaCoCo version for all. `mcpServer`, `desktopApp` and `buildSrc` have no tests yet, so they count as 0%. The report leaves out generated resource classes and Compose `ComposableSingletons`.
+- Dependencies and versions are in the version catalog `gradle/libs.versions.toml`; modules use `libs.*` aliases. Root `build.gradle.kts` declares plugins with `apply false` and holds the merged `coverageReport` task (JaCoCo, version in the catalog). Every module and `buildSrc` is included automatically. Every module must have `jacoco` in its `plugins {}` block, the build fails otherwise. Only modules with a test source folder run their tests for the report, so `coverageReport` never builds the developer TalkBack APK (CI has no submodule); the root sets the JaCoCo version for all. `mcpServer`, `desktopApp` and `buildSrc` have no tests yet, so they count as 0%. The report leaves out generated resource classes and Compose `ComposableSingletons`.
 - Gradle configuration cache and build cache are enabled (`gradle.properties`).
 - JVM toolchain is resolved via the foojay plugin; `gradle/gradle-daemon-jvm.properties` pins the daemon JVM.
 - `local.properties` is machine-specific; don't commit changes to it.
