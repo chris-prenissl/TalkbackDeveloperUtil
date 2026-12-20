@@ -12,9 +12,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - The bundled developer TalkBack is always signed with a debug keystore kept in the repository, so local and CI builds update each other.
 - Update asks before replacing a developer TalkBack signed with another key, instead of failing.
 - Release assets include the developer TalkBack APK, and the README describes a command line setup with per-agent MCP configs.
-- Agent skill `talkback-remote-control`, installed in `.agents/skills/` and fingerprinted in `skills-lock.json`.
+- Agent skills `talkback-remote-control` and `talkback-screen-audit` in `skills/`, installable with `npx skills add chris-prenissl/TalkbackDeveloperUtil` and fingerprinted in `skills-lock.json`.
+- MCP `help` tool and prompt, plus server instructions, so an agent finds out how to use the server by itself.
 - Mute button: silences TalkBack, shows its output on the device screen and keeps the speech log visible while muted.
-- MCP server (`list_devices`, `talkback_command`, `talkback_events`) with copyable configs for Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI and Codex.
+- MCP server (`help`, `list_devices`, `talkback_command`, `talkback_events`) with copyable configs for Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI and Codex.
 - `adb` lookup that works when the app is started from Finder (`ADB_PATH`, `PATH`, `ANDROID_HOME`, default SDK folders, Homebrew).
 - Apache-2.0 license, notice for the bundled TalkBack, security policy, contributing guide and CI.
 

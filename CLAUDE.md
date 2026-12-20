@@ -176,6 +176,7 @@ JVM app (JDK 21) exposing the `:core` use cases (wired by Koin in `Main.kt`) as 
 
 Tools:
 
+- `help`: the guide for agents, also served as the `help` prompt and as the server instructions (`HelpGuide`). It builds the command list from `TalkbackCommand`, so it stays current.
 - `list_devices`.
 - `talkback_command`: sends the action, returns what TalkBack then speaks.
 - `talkback_events`.
@@ -217,10 +218,16 @@ Run this as the last step of every task that changed code, before reporting back
 - Serena MCP (LSP-backed symbol search/edit, Kotlin language server) is configured in `.mcp.json`, project config in `.serena/project.yml`.
   - Prefer its symbol tools over grep for navigating Kotlin code.
   - Requires `uv` (`brew install uv`).
-- Project skills in `.claude/skills/` cover Compose Multiplatform, focus/keyboard navigation, state/effects, performance, coroutines/Flow, and `gradle-run`. They come from other authors' repositories, are git-ignored and pinned in `skills-lock.json`. Do not commit them: their licenses are not ours to redistribute. Restore them with the skills CLI.
-- Our own skill `talkback-remote-control` lives in `.agents/skills/talkback-remote-control/`, the shared folder that Codex, Gemini CLI, Copilot and others read. Claude Code reads it through a link in `.claude/skills/`. That folder is tracked, other `.agents/skills/*` are git-ignored.
-  - `skills-lock.json` pins it with a SHA-256 fingerprint (`sourceType: local`).
-  - After editing it, refresh the hash with `npx skills add ./.agents/skills/talkback-remote-control --agent universal -y`. `npx skills list` marks a copy that differs from the lock as `modified`.
+- Third-party project skills cover Compose Multiplatform, focus/keyboard navigation, state/effects, performance, coroutines/Flow, and `gradle-run`.
+  - They come from other authors' repositories, live in `.agents/skills/` with links in `.claude/skills/`, and are pinned in `skills-lock.json`.
+  - Both folders are git-ignored. Do not commit them: redistributing them is the authors' call, not ours. Restore them with the skills CLI.
+- Our own skills live in `skills/`, tracked, so `npx skills add chris-prenissl/TalkbackDeveloperUtil` finds them.
+  - `.agents/skills/` (the shared folder that Codex, Gemini CLI, Copilot and others read) and `.claude/skills/` only hold local links to them. Both are git-ignored.
+  - `talkback-remote-control`: the MCP tools, the command names and handling of speech timing.
+  - `talkback-screen-audit`: builds on the first one, walks a screen and reports accessibility problems. Keep tool and command facts in the first skill only.
+  - `skills-lock.json` pins each with a SHA-256 fingerprint (`sourceType: local`, source `./skills/<skill>`).
+  - After editing one, refresh its hash. `npx skills add` on a path in `skills/` would replace the local link, so recompute it instead and edit the entry by hand. `npx skills list` marks a copy that differs from the lock as `modified`.
+  - A new skill needs a folder in `skills/`, links in `.agents/skills/` and `.claude/skills/` (`ln -s ../../skills/<skill> .agents/skills/<skill>`, `ln -s ../../.agents/skills/<skill> .claude/skills/<skill>`) and a lock entry.
 
 ## TalkBack submodule
 

@@ -25,11 +25,11 @@ _Kotlin Multiplatform_ | _Compose Multiplatform_ | _Koin_ | _adb_ | _TalkBack_ |
 
 There are two ways to work with it. Both end with TalkBack on a device that you can drive.
 
-| | Desktop app | Command line |
-|---|---|---|
-| For | Clicking through a screen yourself | Letting an AI coding agent drive TalkBack |
-| You get | A window with buttons, speech log, mute and setup | The MCP server and the developer TalkBack, set up by hand |
-| Needs | The macOS app, or Gradle and the Android SDK to run from source | `adb` and Java 21 (more if you build from source) |
+|              | Desktop app                                                     | Command line                                              |
+|--------------|-----------------------------------------------------------------|-----------------------------------------------------------|
+| For          | Clicking through a screen yourself                              | Letting an AI coding agent drive TalkBack                 |
+| Features     | A window with buttons, speech log, mute and setup               | The MCP server and the developer TalkBack, set up by hand |
+| Requirements | The macOS app, or Gradle and the Android SDK to run from source | `adb` and Java 21 (more if you build from source)         |
 
 Both need `adb` and a device or emulator, see https://developer.android.com/tools/adb.
 
@@ -75,7 +75,7 @@ No desktop app needed. You install the developer TalkBack on the device yourself
    adb shell settings put secure accessibility_enabled 1
    ```
 
-   - The second command replaces the whole list of enabled accessibility services. Read it first with `adb shell settings get secure enabled_accessibility_services` and join other services you want to keep with `:`.
+   - The second command replaces the whole list of enabled accessibility services. Read it first with `adb shell settings get secure enabled_accessibility_services`.
    - If the install fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the device holds a build signed with another key. Run `adb uninstall com.android.talkback` and install again.
    - With several devices, add `-s <serial>` after `adb`.
    - A fresh install opens a one-time tutorial that covers the screen. Dismiss it with the `back` command once the server runs.
@@ -216,34 +216,33 @@ Put this in a `.mcp.json` in the project root:
 ```
 </details>
 
-5. Check it works: ask the agent to list the connected devices with the `talkback` server, then to press `next` and tell you what TalkBack said. The tools are `list_devices`, `talkback_command` and `talkback_events`.
+5. Check it works: ask the agent to list the connected devices with the `talkback` server, then to press `next` and tell you what TalkBack said. The tools are `help`, `list_devices`, `talkback_command` and `talkback_events`.
 
-#### Skill for coding agents
+#### Help and skills for coding agents
 
-The skill teaches an agent how to use the three tools: the command names, how to walk a screen and what accessibility problems to look for. It is optional, the MCP server works without it.
+The server explains itself. It sends short instructions when the agent connects, and a `help` tool and a `help` prompt return the full guide: the tools, every command name, a typical walk through a screen and what to do when nothing happens. Ask the agent to call the `talkback` `help` tool, or in Claude Code type `/mcp__talkback__help`.
 
-| Folder | What it is |
-|---|---|
-| `.agents/skills/talkback-remote-control/` | The skill, in the shared project folder. Codex, Gemini CLI, GitHub Copilot, OpenCode and others read it from there with no setup |
-| `.claude/skills/talkback-remote-control` | Where Claude Code looks. A link to the folder above, see below |
+Two optional skills go further. The MCP server works without them.
 
-Claude Code finds skills by folder, there is no register command. In this repository, link the shared copy once (the folder is git-ignored here):
+| Skill                     | What it does                                                                                                    |
+|---------------------------|-----------------------------------------------------------------------------------------------------------------|
+| `talkback-remote-control` | Teaches an agent the four tools, the command names and how to handle speech timing and device checks            |
+| `talkback-screen-audit`   | Builds on the first one: walks a screen with `next`, collects what is spoken and reports accessibility problems |
 
-```bash
-mkdir -p .claude/skills
-ln -s ../../.agents/skills/talkback-remote-control .claude/skills/talkback-remote-control
-```
-
-To use it in your own project, copy `.agents/skills/talkback-remote-control` into that project's `.agents/skills/` and `.claude/skills/` folders, or install it for every project:
+Install them into your project with the [skills CLI](https://github.com/vercel-labs/skills), from your project's folder:
 
 ```bash
-mkdir -p ~/.claude/skills
-ln -s "$(pwd)/.agents/skills/talkback-remote-control" ~/.claude/skills/talkback-remote-control
+npx skills add chris-prenissl/TalkbackDeveloperUtil
 ```
 
-Start a new session afterwards (needed if the skills folder did not exist before). The skill shows up as `/talkback-remote-control` and is used automatically when you ask for an accessibility check on an Android device. The [skills CLI](https://github.com/vercel-labs/skills) can do the same copy and linking for the agents you pick, for example from a clone of this repository: `npx skills add ./.agents/skills/talkback-remote-control --agent claude-code`.
+It lists the two skills and asks which agents to install them for. It copies them into your project's `.agents/skills/`, which Codex, Gemini CLI, GitHub Copilot, OpenCode and others read, and links them for Claude Code. To skip the questions:
 
-**Fingerprint.** `skills-lock.json` records a SHA-256 over the skill's files. After you edit the skill, refresh the hash with `npx skills add ./.agents/skills/talkback-remote-control --agent universal -y`. `npx skills list` marks an installed copy that no longer matches the lock as `modified`, and `npx skills check` reports it as having local changes, so a copy that was changed by hand or went out of date is caught.
+```bash
+npx skills add chris-prenissl/TalkbackDeveloperUtil \
+  --skill talkback-remote-control --skill talkback-screen-audit --agent claude-code codex -y
+```
+
+Add `-g` to install for every project instead of the current one. Start a new agent session afterwards. The source of the skills is the `skills/` folder of this repository.
 
 ### Run each feature
 
@@ -263,9 +262,9 @@ Start a new session afterwards (needed if the skills folder did not exist before
 | `:core`                | Domain and adb layer, no UI. Models, use cases, adb implementations, Koin modules.                     |
 | `:shared`              | Compose UI and presentation (MVVM, one `onEvent` entry point) and the design system in `ui.theme`.     |
 | `:desktopApp`          | Launcher and packaging. Bundles the developer TalkBack APK and the MCP server zip.                     |
-| `:mcpServer`           | MCP server over stdio. Tools: `list_devices`, `talkback_command`, `talkback_events`.                   |
+| `:mcpServer`           | MCP server over stdio. Tools: `help`, `list_devices`, `talkback_command`, `talkback_events`.           |
 | `buildSrc`             | Gradle task that builds the TalkBack APK.                                                              |
-| `.agents`              | Agent skill that explains the MCP tools and how to test a screen with them.                            |
+| `skills`               | Agent skills: how to use the MCP tools, and how to audit a screen with them.                           |
 | `third_party/talkback` | Git submodule: [TalkBack fork](https://github.com/chris-prenissl/talkback) with a remote control hook. |
 
 How the pieces connect: the app talks to TalkBack through `adb` (commands as broadcasts, speech read from logcat). The TalkBack APK is built from the submodule and the MCP server is zipped, and both are bundled into the desktop app, which installs them on demand.
