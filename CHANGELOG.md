@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Release notes on GitHub are generated from the merged pull requests.
+
+## [Unreleased]
+
+### Added
+
+- Desktop remote control for TalkBack on adb devices and emulators (Compose Multiplatform, macOS releases).
+- Developer TalkBack build from the fork, bundled and installable, with enable, disable and uninstall.
+- Speech log with hide and export.
+- MCP server (`list_devices`, `talkback_command`, `talkback_events`) with copyable configs for Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI and Codex.
+- `adb` lookup that works when the app is started from Finder (`ADB_PATH`, `PATH`, `ANDROID_HOME`, default SDK folders, Homebrew).
+- Apache-2.0 license, notice for the bundled TalkBack, security policy, contributing guide and CI.
+
+### Changed
+
+- The app is named Talkback Developer Util. The bundle id stays `de.christophprenissl.talkbackdeveloperutil`.

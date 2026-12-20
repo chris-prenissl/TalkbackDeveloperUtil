@@ -8,6 +8,8 @@ Desktop remote control for the TalkBack screen reader on Android devices and emu
 
 Kotlin Multiplatform + Compose Multiplatform, desktop (JVM) only. Releases are macOS.
 
+Unofficial tool. It is not affiliated with, endorsed by or sponsored by Google. TalkBack and Android are trademarks of Google LLC.
+
 ## Structure
 
 | Module                 | What it is                                                                                         |
@@ -26,7 +28,7 @@ How the pieces connect: the app talks to TalkBack through `adb` (commands as bro
 Requirements: Git, `adb`, Android SDK with platform `android-36` and NDK `28.2.13676358` (set `ANDROID_HOME` or `sdk.dir` in `local.properties`). Gradle downloads the JDKs it needs.
 
 ```
-git clone --recurse-submodules <url>
+git clone --recurse-submodules https://github.com/chris-prenissl/TalkbackDeveloperUtil.git
 # or, in an existing clone: git submodule update --init --depth 1
 ```
 
@@ -56,6 +58,11 @@ GitHub, Actions, **Release macOS**, Run workflow. Choose `patch`, `minor` or `ma
 
 The DMG is unsigned: on first open, right-click and choose Open.
 
-## More
+## Contributing, security, license
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to build, test and propose changes.
+- [SECURITY.md](SECURITY.md): how to report a vulnerability.
+- [CHANGELOG.md](CHANGELOG.md): what changed per release.
+- [LICENSE](LICENSE) (Apache-2.0) and [NOTICE](NOTICE): the bundled developer TalkBack is a modified build of Google's TalkBack, also Apache-2.0. Its source is in the [fork](https://github.com/chris-prenissl/talkback).
 
 `CLAUDE.md` has the detailed architecture, conventions and the TalkBack fork workflow.

@@ -1,5 +1,5 @@
 [submodule "third_party/talkback"]
 	path = third_party/talkback
-	url = git@github.com:chris-prenissl/talkback.git
+	url = https://github.com/chris-prenissl/talkback.git
 	branch = main
 	shallow = true

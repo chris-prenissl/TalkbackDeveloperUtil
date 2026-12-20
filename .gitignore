@@ -24,3 +24,6 @@ node_modules/
 # JVM crash/replay dumps
 hs_err_pid*
 replay_pid*
+
+# Third-party agent skills, restored from skills-lock.json
+.claude/skills/

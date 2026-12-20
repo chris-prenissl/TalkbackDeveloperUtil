@@ -1,0 +1,45 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      placeholder: "1.2.3, or the commit if built from source"
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part
+      options:
+        - Desktop app
+        - MCP server
+        - Developer TalkBack (APK)
+        - Build or release
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device or emulator and Android version
+      placeholder: "Pixel 7 Pro emulator, API 37"
+  - type: input
+    id: system
+    attributes:
+      label: Computer
+      placeholder: "macOS 15, Apple silicon, adb 36.0.0"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The exported TalkBack log or the app output. Remove anything private.
+      render: text

@@ -210,7 +210,7 @@ Run this as the last step of every task that changed code, before reporting back
 - Serena MCP (LSP-backed symbol search/edit, Kotlin language server) is configured in `.mcp.json`, project config in `.serena/project.yml`.
   - Prefer its symbol tools over grep for navigating Kotlin code.
   - Requires `uv` (`brew install uv`).
-- Project skills in `.claude/skills/` cover Compose Multiplatform, focus/keyboard navigation, state/effects, performance, coroutines/Flow, and `gradle-run`.
+- Project skills in `.claude/skills/` cover Compose Multiplatform, focus/keyboard navigation, state/effects, performance, coroutines/Flow, and `gradle-run`. They come from other authors' repositories, are git-ignored and pinned in `skills-lock.json`. Restore them with the skills CLI.
 
 ## TalkBack submodule
 
