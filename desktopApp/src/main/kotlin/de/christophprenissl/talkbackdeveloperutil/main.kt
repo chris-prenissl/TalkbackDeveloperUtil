@@ -12,9 +12,12 @@ import de.christophprenissl.talkbackdeveloperutil.presentation.presentationModul
 import de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol.ClipboardWriter
 import de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol.LogExporter
 import de.christophprenissl.talkbackdeveloperutil.ui.theme.Strings
+import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.KoinApplication
 import org.koin.dsl.koinConfiguration
 import org.koin.dsl.module
+import talkbackdeveloperutil.desktopapp.generated.resources.Res
+import talkbackdeveloperutil.desktopapp.generated.resources.app_icon
 
 private val desktopModule = module {
     single<LogExporter> { AwtLogExporter() }
@@ -29,6 +32,7 @@ fun main() = application {
         Window(
             onCloseRequest = ::exitApplication,
             title = Strings.App.TITLE,
+            icon = painterResource(Res.drawable.app_icon),
             state = rememberWindowState(size = DpSize(1000.dp, 760.dp)),
         ) {
             App()

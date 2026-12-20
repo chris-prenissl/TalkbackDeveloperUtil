@@ -12,6 +12,7 @@ plugins {
 val appName = "Talkback Developer Util"
 val bundleId = "de.christophprenissl.talkbackdeveloperutil"
 val macSigningIdentity = providers.gradleProperty("macSigningIdentity")
+val iconsDirectory = layout.projectDirectory.dir("icons")
 
 val sdkPath = providers.environmentVariable("ANDROID_HOME")
     .orElse(providers.environmentVariable("ANDROID_SDK_ROOT"))
@@ -33,7 +34,14 @@ compose.desktop {
             packageVersion = providers.gradleProperty("appVersion").getOrElse("1.0.0")
             modules("java.prefs", "jdk.unsupported")
 
+            windows {
+                iconFile.set(iconsDirectory.file("icon.ico"))
+            }
+            linux {
+                iconFile.set(layout.projectDirectory.file("src/main/composeResources/drawable/app_icon.png"))
+            }
             macOS {
+                iconFile.set(iconsDirectory.file("icon.icns"))
                 bundleID = bundleId
                 dockName = appName
                 signing {
@@ -101,6 +109,7 @@ dependencies {
     implementation(libs.koin.compose)
 
     implementation(libs.compose.ui)
+    implementation(libs.compose.components.resources)
     implementation(libs.kotlinx.coroutinesSwing)
 
     implementation(libs.compose.uiToolingPreview)
