@@ -103,6 +103,7 @@ jobs:
           mkdir -p release
           cp desktopApp/build/compose/binaries/main/dmg/*.dmg "release/TalkbackDeveloperUtil-$VERSION-macos.dmg"
           cp mcpServer/build/distributions/*.zip "release/talkback-mcp-$VERSION.zip"
+          cp third_party/talkback/build/outputs/apk/phone/debug/talkback-phone-debug.apk "release/developer-talkback-$VERSION.apk"
           (cd release && shasum -a 256 * > SHA256SUMS.txt)
           ls -la release
 

@@ -217,7 +217,10 @@ Run this as the last step of every task that changed code, before reporting back
 - Serena MCP (LSP-backed symbol search/edit, Kotlin language server) is configured in `.mcp.json`, project config in `.serena/project.yml`.
   - Prefer its symbol tools over grep for navigating Kotlin code.
   - Requires `uv` (`brew install uv`).
-- Project skills in `.claude/skills/` cover Compose Multiplatform, focus/keyboard navigation, state/effects, performance, coroutines/Flow, and `gradle-run`. They come from other authors' repositories, are git-ignored and pinned in `skills-lock.json`. Restore them with the skills CLI.
+- Project skills in `.claude/skills/` cover Compose Multiplatform, focus/keyboard navigation, state/effects, performance, coroutines/Flow, and `gradle-run`. They come from other authors' repositories, are git-ignored and pinned in `skills-lock.json`. Do not commit them: their licenses are not ours to redistribute. Restore them with the skills CLI.
+- Our own skill `talkback-remote-control` lives in `.agents/skills/talkback-remote-control/`, the shared folder that Codex, Gemini CLI, Copilot and others read. Claude Code reads it through a link in `.claude/skills/`. That folder is tracked, other `.agents/skills/*` are git-ignored.
+  - `skills-lock.json` pins it with a SHA-256 fingerprint (`sourceType: local`).
+  - After editing it, refresh the hash with `npx skills add ./.agents/skills/talkback-remote-control --agent universal -y`. `npx skills list` marks a copy that differs from the lock as `modified`.
 
 ## TalkBack submodule
 

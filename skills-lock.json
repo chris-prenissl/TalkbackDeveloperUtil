@@ -41,6 +41,11 @@
       "skillPath": "skills/kotlin-concurrency-and-flow/SKILL.md",
       "source": "chrisbanes/skills",
       "sourceType": "github"
+    },
+    "talkback-remote-control": {
+      "computedHash": "205674c0f126424f670855ceaa5e69703c1c99e6d34a01008218d2fd846eb772",
+      "source": "./.agents/skills/talkback-remote-control",
+      "sourceType": "local"
     }
   },
   "version": 2

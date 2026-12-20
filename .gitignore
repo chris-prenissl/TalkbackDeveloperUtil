@@ -27,3 +27,5 @@ replay_pid*
 
 # Third-party agent skills, restored from skills-lock.json
 .claude/skills/
+.agents/skills/*
+!.agents/skills/talkback-remote-control/
