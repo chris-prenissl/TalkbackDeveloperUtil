@@ -22,6 +22,10 @@ See the **Build** section of the [README](README.md). In short: clone with submo
 - Remove unused code, imports, strings and dimens.
 - One use case per action in `:core`, tested with fake repositories.
 
+## Pull requests
+
+Fork the repository, work on a branch and open a pull request against `main`. `main` is protected: nobody pushes to it directly, CI must pass and the maintainer reviews and merges every pull request.
+
 ## Before you open a pull request
 
 ```sh
