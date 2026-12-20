@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
@@ -109,6 +112,20 @@ private fun RemoteControlContent(
                         }
                     },
                     actions = {
+                        IconToggleButton(
+                            checked = state.speechMute.isMuted,
+                            onCheckedChange = { onEvent(RemoteControlEvent.ToggleSpeechMuteClicked) },
+                            enabled = state.speechMute.canToggle,
+                        ) {
+                            Icon(
+                                imageVector = if (state.speechMute.isMuted) {
+                                    Icons.AutoMirrored.Rounded.VolumeOff
+                                } else {
+                                    Icons.AutoMirrored.Rounded.VolumeUp
+                                },
+                                contentDescription = Strings.App.MUTE_SPEECH,
+                            )
+                        }
                         IconButton(onClick = { onEvent(RemoteControlEvent.McpSetupOpened) }) {
                             Icon(McpIcon, contentDescription = Strings.App.OPEN_MCP_SETUP)
                         }
@@ -123,7 +140,7 @@ private fun RemoteControlContent(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         BoxWithConstraints(modifier = Modifier.padding(padding).fillMaxSize()) {
-            val showLog = state.settings.showTalkbackLog
+            val showLog = state.isSpeechLogVisible
             val deviceAndSetup: @Composable () -> Unit = {
                 DevicePanel(state.devices, onSelect = { onEvent(RemoteControlEvent.DeviceSelected(it)) })
                 SetupPanel(

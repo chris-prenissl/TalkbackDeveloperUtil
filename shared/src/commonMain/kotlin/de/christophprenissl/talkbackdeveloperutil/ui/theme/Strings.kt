@@ -8,6 +8,7 @@ object Strings {
         const val OPEN_MENU = "Open menu"
         const val OPEN_MCP_SETUP = "MCP server setup"
         const val REFRESH_DEVICES = "Refresh devices"
+        const val MUTE_SPEECH = "Mute TalkBack and show its output"
     }
 
     object Devices {
@@ -20,6 +21,15 @@ object Strings {
         const val UNINSTALL = "Uninstall"
 
         fun installSource(source: String) = "Install source: $source"
+    }
+
+    object ReplaceInstall {
+        const val TITLE = "Replace the developer TalkBack?"
+        const val MESSAGE =
+            "The installed developer TalkBack was signed with a different key, so it cannot be updated in place. " +
+                "Replacing it uninstalls it, which clears its settings, and installs the bundled build."
+        const val CONFIRM = "Replace"
+        const val CANCEL = "Cancel"
     }
 
     object Speech {

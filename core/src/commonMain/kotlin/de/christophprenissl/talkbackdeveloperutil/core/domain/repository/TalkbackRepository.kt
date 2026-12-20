@@ -19,9 +19,11 @@ interface TalkbackRepository {
 
     suspend fun status(serial: String): TalkbackStatus
 
+    suspend fun setSpeechMuted(serial: String, muted: Boolean): Outcome<Unit>
+
     suspend fun setDeveloperTalkbackEnabled(serial: String, enabled: Boolean): Outcome<Unit>
 
-    suspend fun installDeveloperTalkback(serial: String, apkPath: String): Outcome<Unit>
+    suspend fun installDeveloperTalkback(serial: String, apkPath: String, replaceIfSignedDifferently: Boolean): Outcome<Unit>
 
     suspend fun uninstallDeveloperTalkback(serial: String): Outcome<Unit>
 }

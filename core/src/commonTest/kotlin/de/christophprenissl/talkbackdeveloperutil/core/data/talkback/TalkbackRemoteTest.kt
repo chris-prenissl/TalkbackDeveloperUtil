@@ -9,6 +9,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEven
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -36,6 +37,30 @@ class TalkbackRemoteTest {
             listOf("adb", "-s", "emu", "shell", "cmd activity broadcast -a com.android.talkback.remote.COMMAND --es command previous_container"),
             runner.commands.single(),
         )
+    }
+
+    @Test
+    fun muteAndUnmuteUseTheirOwnBroadcastNames() = runTest {
+        val [remote, runner] = remote("Broadcast completed: result=-1, data=\"ok\"")
+
+        assertEquals(Outcome.Success(Unit), remote.setSpeechMuted(true))
+        assertEquals(Outcome.Success(Unit), remote.setSpeechMuted(false))
+
+        assertEquals(
+            listOf("mute_speech", "unmute_speech"),
+            runner.commands.map { it.last().substringAfterLast("--es command ") },
+        )
+    }
+
+    @Test
+    fun speechStateReplyDecidesWhetherSpeechIsMuted() = runTest {
+        assertTrue(remote("Broadcast completed: result=-1, data=\"muted=true\"").first.speechMuted())
+        assertFalse(remote("Broadcast completed: result=-1, data=\"muted=false\"").first.speechMuted())
+    }
+
+    @Test
+    fun olderDeveloperTalkbackWithoutSpeechStateCountsAsNotMuted() = runTest {
+        assertFalse(remote("Broadcast completed: result=1, data=\"unknown command\"").first.speechMuted())
     }
 
     @Test

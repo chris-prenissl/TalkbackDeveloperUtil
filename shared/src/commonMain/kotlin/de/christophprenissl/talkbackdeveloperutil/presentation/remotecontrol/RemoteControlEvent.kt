@@ -11,9 +11,15 @@ sealed interface RemoteControlEvent {
 
     data object ToggleDeveloperTalkbackClicked : RemoteControlEvent
 
+    data object ToggleSpeechMuteClicked : RemoteControlEvent
+
     data object InstallClicked : RemoteControlEvent
 
     data object UninstallClicked : RemoteControlEvent
+
+    data object ReplaceInstallConfirmed : RemoteControlEvent
+
+    data object ReplaceInstallDismissed : RemoteControlEvent
 
     data class ShowTalkbackLogChanged(val visible: Boolean) : RemoteControlEvent
 

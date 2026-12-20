@@ -1,5 +1,6 @@
 package de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol
 
+import de.christophprenissl.talkbackdeveloperutil.core.domain.FailureKind
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.AppSettings
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Device
@@ -22,6 +23,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ObserveSet
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ResolveDevice
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetDeveloperTalkbackEnabled
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetSpeechMuted
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UninstallDeveloperTalkback
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UpdateSettings
 import kotlinx.coroutines.flow.Flow
@@ -93,6 +95,8 @@ private class FakeTalkback : TalkbackRepository {
 
     val calls = mutableListOf<String>()
     var sendOutcome: Outcome<Unit> = Outcome.Success(Unit)
+    var muteOutcome: Outcome<Unit> = Outcome.Success(Unit)
+    var signedWithAnotherKey = false
     var status = TalkbackStatus(developerTalkbackInstalled = true, developerTalkbackEnabled = false, stockEnabled = true)
 
     override suspend fun connect(serial: String): Outcome<Unit> {
@@ -114,6 +118,12 @@ private class FakeTalkback : TalkbackRepository {
 
     override suspend fun status(serial: String): TalkbackStatus = status
 
+    override suspend fun setSpeechMuted(serial: String, muted: Boolean): Outcome<Unit> {
+        calls += "mute $muted"
+        if (muteOutcome is Outcome.Success) status = status.copy(speechMuted = muted)
+        return muteOutcome
+    }
+
     override suspend fun setDeveloperTalkbackEnabled(serial: String, enabled: Boolean): Outcome<Unit> {
         calls += "enable $enabled"
         status = status.copy(developerTalkbackEnabled = enabled, stockEnabled = false)
@@ -125,8 +135,16 @@ private class FakeTalkback : TalkbackRepository {
         return Outcome.Success(Unit)
     }
 
-    override suspend fun installDeveloperTalkback(serial: String, apkPath: String): Outcome<Unit> {
-        calls += "install $apkPath"
+    override suspend fun installDeveloperTalkback(
+        serial: String,
+        apkPath: String,
+        replaceIfSignedDifferently: Boolean,
+    ): Outcome<Unit> {
+        calls += "install $apkPath replace=$replaceIfSignedDifferently"
+        if (signedWithAnotherKey && !replaceIfSignedDifferently) {
+            return Outcome.Failure("INSTALL_FAILED_UPDATE_INCOMPATIBLE", FailureKind.SignatureMismatch)
+        }
+        signedWithAnotherKey = false
         return Outcome.Success(Unit)
     }
 }
@@ -153,6 +171,7 @@ class RemoteControlViewModelTest {
             performCommand = PerformTalkbackCommand(resolve, talkback),
             getStatus = GetTalkbackStatus(resolve, talkback),
             setDeveloperTalkbackEnabled = SetDeveloperTalkbackEnabled(resolve, talkback),
+            setSpeechMuted = SetSpeechMuted(resolve, talkback),
             installDeveloperTalkback = InstallDeveloperTalkback(resolve, talkback, FakeApkSource()),
             uninstallDeveloperTalkback = UninstallDeveloperTalkback(resolve, talkback),
             observeSettings = ObserveSettings(settings),
@@ -243,10 +262,55 @@ class RemoteControlViewModelTest {
         viewModel.onEvent(RemoteControlEvent.InstallClicked)
         runCurrent()
 
-        assertTrue("install /bundled.apk" in talkback.calls)
+        assertTrue("install /bundled.apk replace=false" in talkback.calls)
         assertEquals(listOf("Developer TalkBack installed."), messages)
         assertTrue(viewModel.current.setup.canInstall)
         assertEquals(BUNDLED_APK_SOURCE, viewModel.current.setup.apkSource)
+    }
+
+    @Test
+    fun installOverAnApkSignedWithAnotherKeyAsksBeforeReplacing() = runTest {
+        talkback.signedWithAnotherKey = true
+        val viewModel = createViewModel()
+
+        viewModel.onEvent(RemoteControlEvent.InstallClicked)
+        runCurrent()
+
+        assertTrue(viewModel.current.isReplaceInstallConfirmationVisible)
+        assertEquals(listOf("install /bundled.apk replace=false"), talkback.calls.filter { it.startsWith("install") })
+        assertTrue(messages.isEmpty())
+    }
+
+    @Test
+    fun confirmingReplacesTheInstalledApk() = runTest {
+        talkback.signedWithAnotherKey = true
+        val viewModel = createViewModel()
+        viewModel.onEvent(RemoteControlEvent.InstallClicked)
+        runCurrent()
+
+        viewModel.onEvent(RemoteControlEvent.ReplaceInstallConfirmed)
+        runCurrent()
+
+        assertFalse(viewModel.current.isReplaceInstallConfirmationVisible)
+        assertEquals(
+            listOf("install /bundled.apk replace=false", "install /bundled.apk replace=true"),
+            talkback.calls.filter { it.startsWith("install") },
+        )
+        assertEquals(listOf("Developer TalkBack installed."), messages)
+    }
+
+    @Test
+    fun cancellingKeepsTheInstalledApk() = runTest {
+        talkback.signedWithAnotherKey = true
+        val viewModel = createViewModel()
+        viewModel.onEvent(RemoteControlEvent.InstallClicked)
+        runCurrent()
+
+        viewModel.onEvent(RemoteControlEvent.ReplaceInstallDismissed)
+        runCurrent()
+
+        assertFalse(viewModel.current.isReplaceInstallConfirmationVisible)
+        assertEquals(listOf("install /bundled.apk replace=false"), talkback.calls.filter { it.startsWith("install") })
     }
 
     @Test
@@ -258,6 +322,68 @@ class RemoteControlViewModelTest {
 
         assertEquals("/custom.apk", viewModel.current.settings.apkPathOverride)
         assertEquals(CUSTOM_APK_SOURCE, viewModel.current.setup.apkSource)
+    }
+
+    @Test
+    fun muteIsUnavailableUntilTheDeveloperTalkbackIsOn() = runTest {
+        val viewModel = createViewModel()
+        assertFalse(viewModel.current.speechMute.canToggle)
+
+        viewModel.onEvent(RemoteControlEvent.ToggleDeveloperTalkbackClicked)
+        runCurrent()
+
+        assertTrue(viewModel.current.speechMute.canToggle)
+        assertFalse(viewModel.current.speechMute.isMuted)
+    }
+
+    @Test
+    fun muteButtonMutesThenUnmutes() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onEvent(RemoteControlEvent.ToggleDeveloperTalkbackClicked)
+        runCurrent()
+
+        viewModel.onEvent(RemoteControlEvent.ToggleSpeechMuteClicked)
+        runCurrent()
+        assertTrue(viewModel.current.speechMute.isMuted)
+
+        viewModel.onEvent(RemoteControlEvent.ToggleSpeechMuteClicked)
+        runCurrent()
+        assertFalse(viewModel.current.speechMute.isMuted)
+        assertEquals(listOf("mute true", "mute false"), talkback.calls.filter { it.startsWith("mute") })
+    }
+
+    @Test
+    fun muteShowsTheSpeechLogEvenWhenItIsHidden() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onEvent(RemoteControlEvent.ToggleDeveloperTalkbackClicked)
+        viewModel.onEvent(RemoteControlEvent.ShowTalkbackLogChanged(false))
+        runCurrent()
+        assertFalse(viewModel.current.isSpeechLogVisible)
+
+        viewModel.onEvent(RemoteControlEvent.ToggleSpeechMuteClicked)
+        runCurrent()
+
+        assertTrue(viewModel.current.isSpeechLogVisible)
+        assertFalse(viewModel.current.settings.showTalkbackLog)
+
+        viewModel.onEvent(RemoteControlEvent.ToggleSpeechMuteClicked)
+        runCurrent()
+
+        assertFalse(viewModel.current.isSpeechLogVisible)
+    }
+
+    @Test
+    fun muteOnAnOlderDeveloperTalkbackAsksForAnUpdate() = runTest {
+        talkback.muteOutcome = Outcome.Failure("unknown command, available: [next]")
+        val viewModel = createViewModel()
+        viewModel.onEvent(RemoteControlEvent.ToggleDeveloperTalkbackClicked)
+        runCurrent()
+
+        viewModel.onEvent(RemoteControlEvent.ToggleSpeechMuteClicked)
+        runCurrent()
+
+        assertFalse(viewModel.current.speechMute.isMuted)
+        assertEquals(listOf("Update the developer TalkBack to use mute."), messages)
     }
 
     @Test

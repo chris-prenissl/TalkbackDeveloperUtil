@@ -10,10 +10,13 @@ class InstallDeveloperTalkback(
     private val talkbackRepository: TalkbackRepository,
     private val apkSource: DeveloperApkSource,
 ) {
-    suspend operator fun invoke(serial: String? = null): Outcome<Unit> =
+    suspend operator fun invoke(
+        serial: String? = null,
+        replaceIfSignedDifferently: Boolean = false,
+    ): Outcome<Unit> =
         resolveDevice(serial).flatMap { resolvedSerial ->
             apkSource.localPath().flatMap { apkPath ->
-                talkbackRepository.installDeveloperTalkback(resolvedSerial, apkPath)
+                talkbackRepository.installDeveloperTalkback(resolvedSerial, apkPath, replaceIfSignedDifferently)
             }
         }
 }

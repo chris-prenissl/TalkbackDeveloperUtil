@@ -27,7 +27,7 @@ class AdbTalkbackRepositoryTest {
     private val device = FakeAdbDevice()
 
     private fun TestScope.repository() =
-        AdbTalkbackRepository(AdbClient(NoSpawnRunner()), device, "adb", backgroundScope)
+        AdbTalkbackRepository(TalkbackDevices(AdbClient(NoSpawnRunner())), device, "adb", backgroundScope)
 
     @Test
     fun commandIsSentThroughTheOpenShellAndSpeechComesFromTheLogStream() = runTest {
@@ -43,6 +43,19 @@ class AdbTalkbackRepositoryTest {
                 "cmd activity broadcast -a com.android.talkback.remote.COMMAND --es command home",
             ),
             device.shellCommands,
+        )
+    }
+
+    @Test
+    fun muteGoesThroughTheOpenShell() = runTest {
+        val repository = repository()
+
+        val outcome = repository.setSpeechMuted("emu", muted = true)
+
+        assertEquals(Outcome.Success(Unit), outcome)
+        assertEquals(
+            "cmd activity broadcast -a com.android.talkback.remote.COMMAND --es command mute_speech",
+            device.shellCommands.last(),
         )
     }
 

@@ -2,6 +2,7 @@ package de.christophprenissl.talkbackdeveloperutil.core.data.talkback
 
 import de.christophprenissl.talkbackdeveloperutil.core.data.adb.ShellExecutor
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
+import de.christophprenissl.talkbackdeveloperutil.core.domain.map
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 
@@ -9,6 +10,10 @@ class TalkbackRemote(private val shell: ShellExecutor) {
     companion object {
         const val COMMAND_ACTION = "com.android.talkback.remote.COMMAND"
         const val LOG_TAG = "TalkbackRemote"
+        private const val MUTE_SPEECH = "mute_speech"
+        private const val UNMUTE_SPEECH = "unmute_speech"
+        private const val SPEECH_STATE = "speech_state"
+        private const val SPEECH_MUTED_REPLY = "muted=true"
         private const val RESULT_OK = -1
         private const val RESULT_NO_RECEIVER = 0
         private const val NO_RECEIVER_MESSAGE =
@@ -16,13 +21,13 @@ class TalkbackRemote(private val shell: ShellExecutor) {
         private val BROADCAST_REPLY = Regex("""result=(-?\d+)(?:, data="([^"]*)")?""")
     }
 
-    suspend fun send(command: TalkbackCommand): Outcome<Unit> {
-        val result = shell.shell("cmd activity broadcast -a $COMMAND_ACTION --es command ${command.wireName}")
-        if (!result.isSuccess) {
-            return Outcome.Failure(result.stderr.ifBlank { "adb exited with ${result.exitCode}" }.trim())
-        }
-        return interpretBroadcastReply(result.stdout)
-    }
+    suspend fun send(command: TalkbackCommand): Outcome<Unit> = broadcast(command.wireName).map { }
+
+    suspend fun setSpeechMuted(muted: Boolean): Outcome<Unit> =
+        broadcast(if (muted) MUTE_SPEECH else UNMUTE_SPEECH).map { }
+
+    suspend fun speechMuted(): Boolean =
+        (broadcast(SPEECH_STATE) as? Outcome.Success)?.value == SPEECH_MUTED_REPLY
 
     suspend fun events(): List<TalkbackEvent> =
         RemoteEventParser.parseLogcat(shell.shell("logcat -d -v brief -s $LOG_TAG:I").stdout)
@@ -31,14 +36,22 @@ class TalkbackRemote(private val shell: ShellExecutor) {
         shell.shell("logcat -c")
     }
 
-    private fun interpretBroadcastReply(output: String): Outcome<Unit> {
+    private suspend fun broadcast(commandName: String): Outcome<String> {
+        val result = shell.shell("cmd activity broadcast -a $COMMAND_ACTION --es command $commandName")
+        if (!result.isSuccess) {
+            return Outcome.Failure(result.stderr.ifBlank { "adb exited with ${result.exitCode}" }.trim())
+        }
+        return interpretBroadcastReply(result.stdout)
+    }
+
+    private fun interpretBroadcastReply(output: String): Outcome<String> {
         val reply = BROADCAST_REPLY.find(output)
             ?: return Outcome.Failure("Unexpected broadcast reply: ${output.trim()}")
         val resultCode = reply.groupValues[1].toInt()
         val data = reply.groupValues[2]
-        return when {
-            resultCode == RESULT_OK -> Outcome.Success(Unit)
-            resultCode == RESULT_NO_RECEIVER -> Outcome.Failure(NO_RECEIVER_MESSAGE)
+        return when (resultCode) {
+            RESULT_OK -> Outcome.Success(data)
+            RESULT_NO_RECEIVER -> Outcome.Failure(NO_RECEIVER_MESSAGE)
             else -> Outcome.Failure(data.ifBlank { "Command failed with result $resultCode" })
         }
     }

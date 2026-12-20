@@ -1,6 +1,7 @@
 package de.christophprenissl.talkbackdeveloperutil.core.data.talkback
 
 import de.christophprenissl.talkbackdeveloperutil.core.data.adb.AdbClient
+import de.christophprenissl.talkbackdeveloperutil.core.domain.FailureKind
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackStatus
 
@@ -28,6 +29,7 @@ class TalkbackSetup(private val adb: AdbClient) {
         private const val ACCESSIBILITY_ENABLED_KEY = "accessibility_enabled"
         private const val INSTALL_TIMEOUT_MILLIS = 180_000L
         private const val UNINSTALL_TIMEOUT_MILLIS = 60_000L
+        private const val SIGNATURE_MISMATCH = "INSTALL_FAILED_UPDATE_INCOMPATIBLE"
     }
 
     suspend fun status(): TalkbackStatus {
@@ -47,11 +49,27 @@ class TalkbackSetup(private val adb: AdbClient) {
         return writeEnabledServices(updated)
     }
 
-    suspend fun installDeveloperTalkback(apkPath: String): Outcome<Unit> {
+    suspend fun installDeveloperTalkback(apkPath: String, replaceIfSignedDifferently: Boolean): Outcome<Unit> {
+        val first = runInstall(apkPath)
+        val mismatched = first is Outcome.Failure && first.kind == FailureKind.SignatureMismatch
+        return if (mismatched && replaceIfSignedDifferently) reinstallWithNewSignature(apkPath, first) else first
+    }
+
+    private suspend fun reinstallWithNewSignature(apkPath: String, mismatch: Outcome<Unit>): Outcome<Unit> {
+        val wasEnabled = DEVELOPER_TALKBACK_SERVICE in enabledServices()
+        if (uninstallDeveloperTalkback() is Outcome.Failure) return mismatch
+        val reinstalled = runInstall(apkPath)
+        if (reinstalled is Outcome.Success && wasEnabled) return setDeveloperTalkbackEnabled(true)
+        return reinstalled
+    }
+
+    private suspend fun runInstall(apkPath: String): Outcome<Unit> {
         val result = adb.execute("install", "-r", "-g", apkPath, timeoutMillis = INSTALL_TIMEOUT_MILLIS)
         val installed = result.isSuccess && result.stdout.contains("Success")
-        return if (installed) Outcome.Success(Unit)
-        else Outcome.Failure(result.stderr.ifBlank { result.stdout }.trim().ifBlank { "adb install failed" })
+        if (installed) return Outcome.Success(Unit)
+        val reason = result.stderr.ifBlank { result.stdout }.trim().ifBlank { "adb install failed" }
+        val kind = if (SIGNATURE_MISMATCH in reason) FailureKind.SignatureMismatch else FailureKind.Other
+        return Outcome.Failure(reason, kind)
     }
 
     suspend fun uninstallDeveloperTalkback(): Outcome<Unit> {

@@ -21,6 +21,11 @@ data class SetupItem(
     val apkSource: String = BUNDLED_APK_SOURCE,
 )
 
+data class SpeechMuteItem(
+    val isMuted: Boolean = false,
+    val canToggle: Boolean = false,
+)
+
 const val BUNDLED_APK_SOURCE = "Bundled build"
 const val CUSTOM_APK_SOURCE = "Custom APK"
 
@@ -51,8 +56,11 @@ data class SpokenItem(val id: Long, val at: Instant, val command: TalkbackComman
 data class RemoteControlViewState(
     val devices: List<DeviceItem> = emptyList(),
     val setup: SetupItem = SetupItem(),
+    val speechMute: SpeechMuteItem = SpeechMuteItem(),
+    val isSpeechLogVisible: Boolean = true,
     val settings: SettingsItem = SettingsItem(),
     val mcp: McpSetupItem = McpSetupItem(),
+    val isReplaceInstallConfirmationVisible: Boolean = false,
     val controlsEnabled: Boolean = false,
     val isBusy: Boolean = false,
     val history: List<SpokenItem> = emptyList(),

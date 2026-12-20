@@ -1,6 +1,7 @@
 package de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol
 
 import androidx.lifecycle.ViewModel
+import de.christophprenissl.talkbackdeveloperutil.core.domain.FailureKind
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Device
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
@@ -13,6 +14,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallMcp
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ObserveSettings
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetDeveloperTalkbackEnabled
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetSpeechMuted
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UninstallDeveloperTalkback
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UpdateSettings
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +40,7 @@ class RemoteControlViewModel(
     private val performCommand: PerformTalkbackCommand,
     private val getStatus: GetTalkbackStatus,
     private val setDeveloperTalkbackEnabled: SetDeveloperTalkbackEnabled,
+    private val setSpeechMuted: SetSpeechMuted,
     private val installDeveloperTalkback: InstallDeveloperTalkback,
     private val uninstallDeveloperTalkback: UninstallDeveloperTalkback,
     private val observeSettings: ObserveSettings,
@@ -52,6 +55,7 @@ class RemoteControlViewModel(
 ) : ViewModel(scope) {
     private companion object {
         const val HISTORY_LIMIT = 100
+        const val UNKNOWN_COMMAND_REPLY = "unknown command"
         val DEFAULT_POLL_INTERVAL = 3.seconds
     }
 
@@ -83,6 +87,7 @@ class RemoteControlViewModel(
             is RemoteControlEvent.DeviceSelected -> selectDevice(event.serial)
             is RemoteControlEvent.CommandClicked -> sendCommand(event.command)
             RemoteControlEvent.ToggleDeveloperTalkbackClicked -> toggleDeveloperTalkback()
+            RemoteControlEvent.ToggleSpeechMuteClicked -> toggleSpeechMute()
             RemoteControlEvent.InstallClicked -> installOnDevice()
             RemoteControlEvent.UninstallClicked -> uninstallFromDevice()
             RemoteControlEvent.ReplaceInstallConfirmed -> replaceInstallOnDevice()
@@ -121,11 +126,31 @@ class RemoteControlViewModel(
         reload()
     }
 
-    private fun installOnDevice() = operate {
+    private fun toggleSpeechMute() = operate {
         val serial = modelState.selectedSerial ?: return@operate
-        when (val outcome = installDeveloperTalkback(serial)) {
+        val mute = !modelState.isSpeechMuted
+        val outcome = setSpeechMuted(mute, serial)
+        if (outcome is Outcome.Failure) showMessage(muteFailureMessage(outcome.message))
+        reload()
+    }
+
+    private fun muteFailureMessage(reason: String): String =
+        if (reason.contains(UNKNOWN_COMMAND_REPLY)) "Update the developer TalkBack to use mute." else reason
+
+    private fun installOnDevice() = install(replaceIfSignedDifferently = false)
+
+    private fun replaceInstallOnDevice() {
+        update { copy(isReplaceInstallConfirmationVisible = false) }
+        install(replaceIfSignedDifferently = true)
+    }
+
+    private fun install(replaceIfSignedDifferently: Boolean) = operate {
+        val serial = modelState.selectedSerial ?: return@operate
+        when (val outcome = installDeveloperTalkback(serial, replaceIfSignedDifferently)) {
             is Outcome.Success -> showMessage("Developer TalkBack installed.")
-            is Outcome.Failure -> showMessage(outcome.message)
+            is Outcome.Failure ->
+                if (outcome.kind == FailureKind.SignatureMismatch) update { copy(isReplaceInstallConfirmationVisible = true) }
+                else showMessage(outcome.message)
         }
         reload()
     }

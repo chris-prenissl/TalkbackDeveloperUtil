@@ -1,6 +1,5 @@
 package de.christophprenissl.talkbackdeveloperutil.core.data.talkback
 
-import de.christophprenissl.talkbackdeveloperutil.core.data.adb.AdbClient
 import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessStreamer
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
@@ -19,7 +18,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 class AdbTalkbackRepository(
-    private val adb: AdbClient,
+    private val devices: TalkbackDevices,
     private val streamer: ProcessStreamer,
     private val adbPath: String,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
@@ -42,20 +41,34 @@ class AdbTalkbackRepository(
         return connection.events.filterIsInstance<TalkbackEvent.Speech>().map { it.text.trim() }
     }
 
-    override suspend fun events(serial: String): List<TalkbackEvent> = remote(serial).events()
+    override suspend fun events(serial: String): List<TalkbackEvent> = devices.of(serial).remote.events()
 
-    override suspend fun clearEvents(serial: String) = remote(serial).clearEvents()
+    override suspend fun clearEvents(serial: String) = devices.of(serial).remote.clearEvents()
 
-    override suspend fun status(serial: String): TalkbackStatus = setup(serial).status()
+    override suspend fun status(serial: String): TalkbackStatus {
+        val device = devices.of(serial)
+        val status = device.setup.status()
+        val speechMuted = status.developerTalkbackEnabled && (openRemote(serial) ?: device.remote).speechMuted()
+        return status.copy(speechMuted = speechMuted)
+    }
+
+    override suspend fun setSpeechMuted(serial: String, muted: Boolean): Outcome<Unit> {
+        val connection = connection(serial)
+            ?: return Outcome.Failure("Could not open a live connection to $serial.")
+        return connection.remote.setSpeechMuted(muted)
+    }
 
     override suspend fun setDeveloperTalkbackEnabled(serial: String, enabled: Boolean): Outcome<Unit> =
-        setup(serial).setDeveloperTalkbackEnabled(enabled)
+        devices.of(serial).setup.setDeveloperTalkbackEnabled(enabled)
 
-    override suspend fun installDeveloperTalkback(serial: String, apkPath: String): Outcome<Unit> =
-        setup(serial).installDeveloperTalkback(apkPath)
+    override suspend fun installDeveloperTalkback(
+        serial: String,
+        apkPath: String,
+        replaceIfSignedDifferently: Boolean,
+    ): Outcome<Unit> = devices.of(serial).setup.installDeveloperTalkback(apkPath, replaceIfSignedDifferently)
 
     override suspend fun uninstallDeveloperTalkback(serial: String): Outcome<Unit> =
-        setup(serial).uninstallDeveloperTalkback()
+        devices.of(serial).setup.uninstallDeveloperTalkback()
 
     override fun close() {
         connections.values.forEach { it.close() }
@@ -72,7 +85,6 @@ class AdbTalkbackRepository(
                 .also { opened -> if (opened != null) connections[serial] = opened else connections.remove(serial) }
         }
 
-    private fun remote(serial: String) = TalkbackRemote(adb.forDevice(serial))
-
-    private fun setup(serial: String) = TalkbackSetup(adb.forDevice(serial))
+    private fun openRemote(serial: String): TalkbackRemote? =
+        connections[serial]?.takeIf { it.isOpen }?.remote
 }

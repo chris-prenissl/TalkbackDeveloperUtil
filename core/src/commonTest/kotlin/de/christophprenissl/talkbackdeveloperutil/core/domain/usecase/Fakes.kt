@@ -42,7 +42,7 @@ class FakeTalkbackRepository(private val scope: CoroutineScope) : TalkbackReposi
         calls += "send $serial ${command.wireName}"
         if (sendOutcome is Outcome.Success) {
             scope.launch {
-                speechAfterSend.forEach { (delayBefore, text) ->
+                speechAfterSend.forEach { [delayBefore, text] ->
                     delay(delayBefore)
                     speechFlow.emit(text)
                 }
@@ -61,6 +61,11 @@ class FakeTalkbackRepository(private val scope: CoroutineScope) : TalkbackReposi
 
     override suspend fun status(serial: String): TalkbackStatus = status
 
+    override suspend fun setSpeechMuted(serial: String, muted: Boolean): Outcome<Unit> {
+        calls += "setSpeechMuted $serial $muted"
+        return Outcome.Success(Unit)
+    }
+
     override suspend fun setDeveloperTalkbackEnabled(serial: String, enabled: Boolean): Outcome<Unit> {
         calls += "setDeveloperTalkbackEnabled $serial $enabled"
         return Outcome.Success(Unit)
@@ -71,8 +76,12 @@ class FakeTalkbackRepository(private val scope: CoroutineScope) : TalkbackReposi
         return Outcome.Success(Unit)
     }
 
-    override suspend fun installDeveloperTalkback(serial: String, apkPath: String): Outcome<Unit> {
-        calls += "installDeveloperTalkback $serial $apkPath"
+    override suspend fun installDeveloperTalkback(
+        serial: String,
+        apkPath: String,
+        replaceIfSignedDifferently: Boolean,
+    ): Outcome<Unit> {
+        calls += "installDeveloperTalkback $serial $apkPath replace=$replaceIfSignedDifferently"
         return Outcome.Success(Unit)
     }
 }

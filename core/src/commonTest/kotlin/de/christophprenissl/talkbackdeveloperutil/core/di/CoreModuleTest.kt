@@ -3,6 +3,7 @@ package de.christophprenissl.talkbackdeveloperutil.core.di
 import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessResult
 import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessRunner
 import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessStreamer
+import de.christophprenissl.talkbackdeveloperutil.core.data.talkback.TalkbackDevices
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.DeveloperApkSource
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.McpServerInstaller
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.SettingsRepository
@@ -17,6 +18,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ObserveSet
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ReadTalkbackEvents
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetDeveloperTalkbackEnabled
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetSpeechMuted
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UninstallDeveloperTalkback
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UpdateSettings
 import de.christophprenissl.talkbackdeveloperutil.core.testing.FakeAdbDevice
@@ -56,11 +58,13 @@ class CoreModuleTest {
     @Test
     fun resolvesEveryUseCaseAndTheRepository() {
         koin.get<TalkbackRepository>()
+        koin.get<TalkbackDevices>()
         koin.get<GetDevices>()
         koin.get<ConnectDevice>()
         koin.get<PerformTalkbackCommand>()
         koin.get<GetTalkbackStatus>()
         koin.get<SetDeveloperTalkbackEnabled>()
+        koin.get<SetSpeechMuted>()
         koin.get<InstallDeveloperTalkback>()
         koin.get<ReadTalkbackEvents>()
         koin.get<ObserveSettings>()

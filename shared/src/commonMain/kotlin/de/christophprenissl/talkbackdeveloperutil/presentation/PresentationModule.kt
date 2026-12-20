@@ -13,6 +13,7 @@ val presentationModule: Module = module {
             performCommand = get(),
             getStatus = get(),
             setDeveloperTalkbackEnabled = get(),
+            setSpeechMuted = get(),
             installDeveloperTalkback = get(),
             uninstallDeveloperTalkback = get(),
             observeSettings = get(),

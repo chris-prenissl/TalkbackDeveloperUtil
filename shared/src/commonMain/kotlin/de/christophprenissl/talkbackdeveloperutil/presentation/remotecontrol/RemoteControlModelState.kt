@@ -17,17 +17,22 @@ internal data class RemoteControlModelState(
     val mcpStatus: McpServerStatus? = null,
     val isMcpDialogVisible: Boolean = false,
     val isMcpInstalling: Boolean = false,
+    val isReplaceInstallConfirmationVisible: Boolean = false,
 ) {
     val isBusy: Boolean get() = pendingOperations > 0
     val hasSelectedDevice: Boolean get() = selectedSerial != null
+    val isSpeechMuted: Boolean get() = status?.speechMuted == true
 }
 
 internal fun RemoteControlModelState.toViewState(): RemoteControlViewState =
     RemoteControlViewState(
         devices = devices.map { it.toItem(selectedSerial) },
         setup = setupItem(),
+        speechMute = speechMuteItem(),
+        isSpeechLogVisible = settings.showTalkbackLog || isSpeechMuted,
         settings = SettingsItem(settings.showTalkbackLog, settings.apkPathOverride),
         mcp = mcpItem(),
+        isReplaceInstallConfirmationVisible = isReplaceInstallConfirmationVisible,
         controlsEnabled = hasSelectedDevice,
         isBusy = isBusy,
         history = history,
@@ -59,6 +64,11 @@ private fun RemoteControlModelState.setupItem(): SetupItem {
         apkSource = if (settings.apkPathOverride.isBlank()) BUNDLED_APK_SOURCE else CUSTOM_APK_SOURCE,
     )
 }
+
+private fun RemoteControlModelState.speechMuteItem() = SpeechMuteItem(
+    isMuted = isSpeechMuted,
+    canToggle = hasSelectedDevice && status?.developerTalkbackEnabled == true && !isBusy,
+)
 
 private fun RemoteControlModelState.setupSummary(): String {
     val current = status

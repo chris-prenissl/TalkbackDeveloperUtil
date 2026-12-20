@@ -20,7 +20,16 @@ class InstallDeveloperTalkbackTest {
         val outcome = useCase(talkback)()
 
         assertEquals(Outcome.Success(Unit), outcome)
-        assertEquals(listOf("installDeveloperTalkback emu /bundled.apk"), talkback.calls)
+        assertEquals(listOf("installDeveloperTalkback emu /bundled.apk replace=false"), talkback.calls)
+    }
+
+    @Test
+    fun replacementIsOnlyRequestedWhenAsked() = runTest {
+        val talkback = FakeTalkbackRepository(backgroundScope)
+
+        useCase(talkback)(replaceIfSignedDifferently = true)
+
+        assertEquals(listOf("installDeveloperTalkback emu /bundled.apk replace=true"), talkback.calls)
     }
 
     @Test
