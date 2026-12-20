@@ -21,6 +21,11 @@ on:
         required: false
         default: false
         type: boolean
+      dry_run:
+        description: "Build, sign and notarize, then stop before publishing. The files stay available as a workflow artifact"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -35,9 +40,14 @@ env:
 
 jobs:
   release:
+    if: github.actor == github.repository_owner
     runs-on: macos-latest
     timeout-minutes: 90
+    environment: release
     steps:
+      - name: Check the runner builds for Apple Silicon
+        run: test "$(uname -m)" = arm64
+
       - name: Work out version
         id: version
         env:
@@ -48,8 +58,8 @@ jobs:
           if [ -n "$REQUESTED" ]; then
             version="${REQUESTED#v}"
           else
-            latest=$(gh release view --repo "${{ github.repository }}" --json tagName --jq .tagName 2>/dev/null || true)
-            latest="${latest#v}"
+            latest=$(gh api --paginate "repos/${{ github.repository }}/git/matching-refs/tags/v" --jq '.[].ref' 2>/dev/null \
+              | sed 's|refs/tags/v||' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)
             if [ -z "$latest" ]; then latest="0.0.0"; fi
             IFS=. read -r major minor patch <<< "$latest"
             case "$BUMP" in
@@ -75,6 +85,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: true
+          persist-credentials: false
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -82,8 +93,10 @@ jobs:
           distribution: zulu
           java-version: "21"
 
-      - name: Set up Gradle
+      - name: Set up Gradle without any cache
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
 
       - name: Install Android SDK components
         run: |
@@ -91,23 +104,111 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;$ANDROID_PLATFORM" "ndk;$ANDROID_NDK_VERSION"
 
-      - name: Build macOS app and MCP server
+      - name: Build and test without any signing secret
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: ./gradlew :core:jvmTest :shared:jvmTest :desktopApp:packageDmg :mcpServer:distZip -PappVersion="$VERSION" --console=plain
+        run: ./gradlew :core:jvmTest :shared:jvmTest :mcpServer:distZip :desktopApp:compileKotlin :desktopApp:processResources -PappVersion="$VERSION" --console=plain
+
+      - name: Import signing certificate into a temporary keychain
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.MACOS_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          for name in CERTIFICATE_BASE64 CERTIFICATE_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "The secret for $name is missing in the release environment" >&2
+              exit 1
+            fi
+          done
+          keychain="$RUNNER_TEMP/release-signing.keychain-db"
+          keychain_password="$(uuidgen)"
+          echo "::add-mask::$keychain_password"
+          certificate="$RUNNER_TEMP/certificate.p12"
+          echo "$CERTIFICATE_BASE64" | base64 --decode > "$certificate"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 5400 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$certificate" -P "$CERTIFICATE_PASSWORD" -t cert -f pkcs12 -k "$keychain" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm "$certificate"
+          echo "KEYCHAIN_PATH=$keychain" >> "$GITHUB_ENV"
+
+      - name: Check the TalkBack APK is bundled
+        run: |
+          test -f third_party/talkback/build/outputs/apk/phone/debug/talkback-phone-debug.apk
+          test -f desktopApp/build/resources/main/talkback/developer-talkback.apk
+
+      - name: Sign and notarize macOS app
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+          NOTARIZATION_APPLE_ID: ${{ secrets.APPLE_ID }}
+          NOTARIZATION_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          NOTARIZATION_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for name in SIGNING_IDENTITY NOTARIZATION_APPLE_ID NOTARIZATION_PASSWORD NOTARIZATION_TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              echo "The secret behind $name is missing in the release environment" >&2
+              exit 1
+            fi
+          done
+          ./gradlew :desktopApp:notarizeDmg \
+            -x :desktopApp:buildDeveloperTalkbackApk \
+            -PappVersion="$VERSION" \
+            -PmacSigningIdentity="$SIGNING_IDENTITY" \
+            -PmacSigningKeychain="$KEYCHAIN_PATH" \
+            --no-configuration-cache --console=plain
+
+      - name: Locate the DMG
+        run: |
+          dmgs=$(find desktopApp/build/compose/binaries/main/dmg -name '*.dmg')
+          if [ "$(printf '%s\n' "$dmgs" | grep -c .)" -ne 1 ]; then
+            echo "Expected exactly one DMG, found:" >&2
+            printf '%s\n' "$dmgs" >&2
+            exit 1
+          fi
+          echo "DMG_PATH=$dmgs" >> "$GITHUB_ENV"
+
+      - name: Verify the DMG is notarized
+        run: |
+          dmg="$DMG_PATH"
+          xcrun stapler validate "$dmg"
+          mount_point="$RUNNER_TEMP/release-dmg"
+          mkdir -p "$mount_point"
+          hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mount_point"
+          trap 'hdiutil detach "$mount_point" -quiet || true' EXIT
+          app=$(ls -d "$mount_point"/*.app | head -n 1)
+          codesign --verify --deep --strict --verbose=2 "$app"
+          spctl --assess --type execute -vv "$app"
+
+      - name: Remove signing keychain
+        if: always()
+        run: |
+          if [ -n "$KEYCHAIN_PATH" ]; then security delete-keychain "$KEYCHAIN_PATH" || true; fi
+          rm -f "$RUNNER_TEMP/certificate.p12"
 
       - name: Collect release files
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir -p release
-          cp desktopApp/build/compose/binaries/main/dmg/*.dmg "release/TalkbackDeveloperUtil-$VERSION-macos.dmg"
+          cp "$DMG_PATH" "release/TalkbackDeveloperUtil-$VERSION-macos-arm64.dmg"
           cp mcpServer/build/distributions/*.zip "release/talkback-mcp-$VERSION.zip"
           cp third_party/talkback/build/outputs/apk/phone/debug/talkback-phone-debug.apk "release/developer-talkback-$VERSION.apk"
           (cd release && shasum -a 256 * > SHA256SUMS.txt)
           ls -la release
 
+      - name: Keep the release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-files-${{ steps.version.outputs.version }}
+          path: release/
+          retention-days: 14
+          if-no-files-found: error
+
       - name: Create GitHub release
+        if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}

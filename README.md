@@ -274,7 +274,9 @@ How the pieces connect: the app talks to TalkBack through `adb` (commands as bro
 
 ### Release
 
-GitHub, Actions, **Release macOS**, Run workflow. Choose `patch`, `minor` or `major` (or enter an exact version). The workflow runs the tests, builds the TalkBack APK from source, packages the DMG and the MCP zip, and publishes a GitHub release with the DMG, the developer TalkBack APK and the MCP zip, plus `SHA256SUMS.txt`.
+GitHub, Actions, **Release macOS**, Run workflow. Choose `patch`, `minor` or `major` (or enter an exact version). The next version is counted up from the highest `v*` tag, pre-releases included. Tick **dry run** to build, sign and notarize without publishing: the files stay in the run as the `release-files-<version>` artifact for 14 days, and a browser download of the DMG gets the quarantine flag, so it tests what users will see. The workflow runs the tests, builds the TalkBack APK from source, packages, signs and notarizes the DMG, builds the MCP zip, and publishes a GitHub release with the DMG, the developer TalkBack APK and the MCP zip, plus `SHA256SUMS.txt`. The DMG is built for Apple Silicon (`arm64`) only, because it bundles the runtime of the build machine. On an Intel Mac, run the app from source.
+
+Only the repository owner can run it, and only through the `release` environment, which holds the signing secrets (see `CLAUDE.md`, "Release signing"). For a local signed build, keep the Developer ID certificate in your login keychain and run `./gradlew :desktopApp:notarizeDmg -PmacSigningIdentity="<name> (<team id>)" --no-configuration-cache` with `NOTARIZATION_APPLE_ID`, `NOTARIZATION_PASSWORD` and `NOTARIZATION_TEAM_ID` set. Without `macSigningIdentity`, `packageDmg` builds an unsigned DMG as before.
 
 ## Contributing and security
 

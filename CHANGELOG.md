@@ -13,6 +13,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Update asks before replacing a developer TalkBack signed with another key, instead of failing.
 - Release assets include the developer TalkBack APK, and the README describes a command line setup with per-agent MCP configs.
 - Agent skills `talkback-remote-control` and `talkback-screen-audit` in `skills/`, installable with `npx skills add chris-prenissl/TalkbackDeveloperUtil` and fingerprinted in `skills-lock.json`.
+- Release workflow signs and notarizes the macOS DMG with a Developer ID certificate, and only the repository owner can run it. It has a dry run option, keeps the release files as an artifact, and counts the next version from the highest tag.
+- The released DMG is named `...-macos-arm64.dmg` and runs on Apple Silicon only.
 - Test coverage report (JaCoCo, `./gradlew coverageReport`) and a `coverage` job in CI that shows the current coverage on every run.
 - MCP `help` tool and prompt, plus server instructions, so an agent finds out how to use the server by itself.
 - Mute button: silences TalkBack, shows its output on the device screen and keeps the speech log visible while muted.

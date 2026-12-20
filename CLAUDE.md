@@ -200,6 +200,7 @@ Runtime:
   - Express intent through good names for modules, types, functions and variables.
   - Extract a well-named function instead of explaining a block.
   - Applies to Kotlin here and to code added in the TalkBack fork.
+- A `companion object` is the first member of its class body, above properties and functions (enum entries still come first).
 - Remove unused code instead of leaving it behind (see Definition of done).
 
 ## Definition of done
@@ -300,6 +301,22 @@ Native code:
 - Run `adb shell pm grant com.android.talkback android.permission.POST_NOTIFICATIONS` and `android.permission.READ_PHONE_STATE`.
 - Scroll commands are named by finger direction: `scroll_up` moves the list forward, `scroll_down` back toward the top.
 - `page_forward`/`page_back` are unambiguous.
+
+## Release signing
+
+The **Release macOS** workflow signs and notarizes the DMG with an Apple Developer ID certificate.
+
+- Only the repository owner can run it (`if: github.actor == github.repository_owner`). The job uses the GitHub environment `release`, which holds the secrets and is limited to `main`.
+- Environment secrets: `MACOS_CERTIFICATE_BASE64` (the Developer ID Application certificate with its private key, exported as `.p12` and base64 encoded), `MACOS_CERTIFICATE_PASSWORD` (the password chosen at export), `MACOS_SIGNING_IDENTITY` (`Name (TEAMID)`, without the `Developer ID Application:` prefix), `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`.
+- The workflow builds a temporary keychain from the certificate (the key is usable only by `codesign` and `security`, not by every app), passes it to Gradle with `-PmacSigningKeychain`, and deletes it at the end of the job, also on failure.
+- `desktopApp/build.gradle.kts` signs only when `-PmacSigningIdentity` is set. Notarization reads `NOTARIZATION_APPLE_ID`, `NOTARIZATION_PASSWORD` and `NOTARIZATION_TEAM_ID` from the environment, never from Gradle properties.
+- `:desktopApp:notarizeDmg` builds the DMG, submits it with `notarytool`, waits and staples the ticket. The Compose task does not support the configuration cache, so the workflow runs with `--no-configuration-cache`.
+- The workflow then checks the result: `stapler validate` on the DMG, then it mounts the DMG and runs `codesign --verify` and `spctl` on the app inside.
+- The next version comes from the highest `v*` tag (`sort -V`), because `gh release view` ignores pre-releases. The runner must be `arm64` (checked first); the asset is named `...-macos-arm64.dmg`.
+- Input `dry_run` skips only `gh release create`. The release files are always uploaded as an artifact before that step, so a failed publish does not lose the signed DMG.
+- Step order keeps secrets away from third-party build code: build, test and the APK first without secrets, then a check that the APK exists, then signing with `-x :desktopApp:buildDeveloperTalkbackApk`.
+- The release job runs `setup-gradle` with `cache-disabled: true`: it neither restores compiled outputs from earlier runs nor writes a cache that other jobs would reuse, so a release is always built from the checked-out sources.
+- Never commit the certificate, its password or the Apple credentials.
 
 ## Build config notes
 

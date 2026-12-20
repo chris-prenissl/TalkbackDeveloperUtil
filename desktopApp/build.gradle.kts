@@ -11,6 +11,7 @@ plugins {
 
 val appName = "Talkback Developer Util"
 val bundleId = "de.christophprenissl.talkbackdeveloperutil"
+val macSigningIdentity = providers.gradleProperty("macSigningIdentity")
 
 val sdkPath = providers.environmentVariable("ANDROID_HOME")
     .orElse(providers.environmentVariable("ANDROID_SDK_ROOT"))
@@ -35,6 +36,16 @@ compose.desktop {
             macOS {
                 bundleID = bundleId
                 dockName = appName
+                signing {
+                    sign.set(macSigningIdentity.isPresent)
+                    identity.set(macSigningIdentity)
+                    keychain.set(providers.gradleProperty("macSigningKeychain"))
+                }
+                notarization {
+                    appleID.set(providers.environmentVariable("NOTARIZATION_APPLE_ID"))
+                    password.set(providers.environmentVariable("NOTARIZATION_PASSWORD"))
+                    teamID.set(providers.environmentVariable("NOTARIZATION_TEAM_ID"))
+                }
             }
         }
     }

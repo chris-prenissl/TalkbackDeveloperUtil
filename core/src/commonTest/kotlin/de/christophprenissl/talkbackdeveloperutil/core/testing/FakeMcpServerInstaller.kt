@@ -5,6 +5,10 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.model.McpServerSta
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.McpServerInstaller
 
 class FakeMcpServerInstaller(var installed: Boolean = false) : McpServerInstaller {
+    companion object {
+        const val LAUNCHER_PATH = "/home/me/.talkback/talkback-mcp/bin/talkback-mcp"
+    }
+
     var failure: String? = null
     var installCount = 0
 
@@ -15,9 +19,5 @@ class FakeMcpServerInstaller(var installed: Boolean = false) : McpServerInstalle
         failure?.let { return Outcome.Failure(it) }
         installed = true
         return Outcome.Success(status())
-    }
-
-    companion object {
-        const val LAUNCHER_PATH = "/home/me/.talkback/talkback-mcp/bin/talkback-mcp"
     }
 }

@@ -22,6 +22,10 @@ import javax.inject.Inject
 abstract class BuildDeveloperTalkbackApk @Inject constructor(
     private val execOperations: ExecOperations,
 ) : DefaultTask() {
+    private companion object {
+        const val NOTARIZATION_VARIABLE_PREFIX = "NOTARIZATION_"
+    }
+
     @get:Internal
     abstract val talkbackDirectory: DirectoryProperty
 
@@ -62,6 +66,7 @@ abstract class BuildDeveloperTalkbackApk @Inject constructor(
                 "-PdeveloperTalkbackKeystore=${signingKeystore.get().asFile.absolutePath}",
                 "--console=plain",
             )
+            environment.keys.removeAll { it.startsWith(NOTARIZATION_VARIABLE_PREFIX) }
             environment("JAVA_HOME", javaLauncher.get().metadata.installationPath.asFile.absolutePath)
             environment("ANDROID_HOME", androidSdkPath.get())
         }
