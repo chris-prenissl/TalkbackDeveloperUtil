@@ -20,6 +20,25 @@ val sdkPath = providers.environmentVariable("ANDROID_HOME")
     )
     .orElse("${System.getProperty("user.home")}/Library/Android/sdk")
 
+compose.desktop {
+    application {
+        mainClass = "de.christophprenissl.talkbackdeveloperutil.MainKt"
+        jvmArgs("--enable-native-access=ALL-UNNAMED")
+
+        nativeDistributions {
+            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+            packageName = appName
+            packageVersion = providers.gradleProperty("appVersion").getOrElse("1.0.0")
+            modules("java.prefs", "jdk.unsupported")
+
+            macOS {
+                bundleID = bundleId
+                dockName = appName
+            }
+        }
+    }
+}
+
 val buildDeveloperTalkbackApk = tasks.register<BuildDeveloperTalkbackApk>("buildDeveloperTalkbackApk") {
     group = "build"
     description = "Builds the developer TalkBack debug APK from the third_party/talkback submodule."
@@ -58,6 +77,10 @@ tasks.processResources {
     }
 }
 
+tasks.withType<JavaExec>().configureEach {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
 dependencies {
     implementation(project(":shared"))
     implementation(project(":core"))
@@ -69,27 +92,4 @@ dependencies {
     implementation(libs.kotlinx.coroutinesSwing)
 
     implementation(libs.compose.uiToolingPreview)
-}
-
-tasks.withType<JavaExec>().configureEach {
-    jvmArgs("--enable-native-access=ALL-UNNAMED")
-}
-
-compose.desktop {
-    application {
-        mainClass = "de.christophprenissl.talkbackdeveloperutil.MainKt"
-        jvmArgs("--enable-native-access=ALL-UNNAMED")
-
-        nativeDistributions {
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = appName
-            packageVersion = providers.gradleProperty("appVersion").getOrElse("1.0.0")
-            modules("java.prefs", "jdk.unsupported")
-
-            macOS {
-                bundleID = bundleId
-                dockName = appName
-            }
-        }
-    }
 }

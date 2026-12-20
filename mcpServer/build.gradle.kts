@@ -7,6 +7,11 @@ kotlin {
     jvmToolchain(21)
 }
 
+application {
+    mainClass = "de.christophprenissl.talkbackdeveloperutil.mcp.MainKt"
+    applicationName = "talkback-mcp"
+}
+
 dependencies {
     implementation(project(":core"))
     implementation(platform(libs.ktor.bom))
@@ -16,9 +21,4 @@ dependencies {
     implementation(libs.kotlinx.coroutinesCore)
     implementation(libs.kotlinx.serializationJson)
     runtimeOnly(libs.slf4j.simple)
-}
-
-application {
-    mainClass = "de.christophprenissl.talkbackdeveloperutil.mcp.MainKt"
-    applicationName = "talkback-mcp"
 }
