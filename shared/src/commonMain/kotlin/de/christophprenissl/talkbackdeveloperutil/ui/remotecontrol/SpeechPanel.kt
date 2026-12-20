@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -21,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +41,10 @@ fun SpeechPanel(
     modifier: Modifier = Modifier,
     scrollable: Boolean = false,
 ) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(history.firstOrNull()?.id) {
+        listState.scrollToItem(0)
+    }
     Panel(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(Strings.Speech.TITLE, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -52,6 +58,7 @@ fun SpeechPanel(
         when {
             history.isEmpty() -> HelperText(Strings.Speech.EMPTY)
             scrollable -> LazyColumn(
+                state = listState,
                 modifier = Modifier.weight(1f, fill = false),
                 verticalArrangement = Arrangement.spacedBy(Dimens.ItemSpacing),
             ) {
