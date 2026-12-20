@@ -13,6 +13,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Update asks before replacing a developer TalkBack signed with another key, instead of failing.
 - Release assets include the developer TalkBack APK, and the README describes a command line setup with per-agent MCP configs.
 - Agent skills `talkback-remote-control` and `talkback-screen-audit` in `skills/`, installable with `npx skills add chris-prenissl/TalkbackDeveloperUtil` and fingerprinted in `skills-lock.json`.
+- Test coverage report (JaCoCo, `./gradlew coverageReport`) and a `coverage` job in CI that shows the current coverage on every run.
 - MCP `help` tool and prompt, plus server instructions, so an agent finds out how to use the server by itself.
 - Mute button: silences TalkBack, shows its output on the device screen and keeps the speech log visible while muted.
 - MCP server (`help`, `list_devices`, `talkback_command`, `talkback_events`) with copyable configs for Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI and Codex.

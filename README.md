@@ -253,6 +253,7 @@ Add `-g` to install for every project instead of the current one. Start a new ag
 | Build only the developer TalkBack APK | `./gradlew :desktopApp:buildDeveloperTalkbackApk`                                                                    |
 | MCP server from source                | `./gradlew :mcpServer:installDist`, then run `mcpServer/build/install/talkback-mcp/bin/talkback-mcp` (needs Java 21) |
 | Tests                                 | `./gradlew :core:jvmTest :shared:jvmTest`                                                                            |
+| Test coverage                         | `./gradlew coverageReport` (HTML in `build/reports/jacoco/coverageReport/html/`)                                     |
 | macOS app and DMG                     | `./gradlew :desktopApp:packageDmg` (output in `desktopApp/build/compose/binaries/main/`)                             |
 
 ### Structure

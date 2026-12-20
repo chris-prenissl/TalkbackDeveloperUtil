@@ -1,6 +1,7 @@
 [versions]
 androidx-lifecycle = "2.11.1"
 composeMultiplatform = "1.13.0"
+jacoco = "0.8.14"
 kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.9.0"

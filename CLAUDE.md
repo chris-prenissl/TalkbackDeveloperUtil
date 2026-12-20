@@ -15,6 +15,7 @@ The desktop app is a remote control for TalkBack on adb devices (see Architectur
 - Run desktop app: `./gradlew :desktopApp:run`
 - Run with hot reload: `./gradlew :desktopApp:hotRun --auto`
 - All shared tests: `./gradlew :shared:jvmTest`
+- Test coverage of the whole project merged (JaCoCo): `./gradlew coverageReport`, then open `build/reports/jacoco/coverageReport/html/index.html`. The table is printed to the console and written to `summary.md` next to the report (`CoverageSummary` task in `buildSrc`). CI runs it in the `coverage` job and copies the table to the run page.
 - Single test: `./gradlew :shared:jvmTest --tests "de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol.RemoteControlViewModelTest"` (append `.methodName` for one method)
 - Package installers (Dmg/Msi/Deb): `./gradlew :desktopApp:packageDistributionForCurrentOS`
 
@@ -302,7 +303,7 @@ Native code:
 
 ## Build config notes
 
-- Dependencies and versions are in the version catalog `gradle/libs.versions.toml`; modules use `libs.*` aliases. Root `build.gradle.kts` only declares plugins with `apply false`.
+- Dependencies and versions are in the version catalog `gradle/libs.versions.toml`; modules use `libs.*` aliases. Root `build.gradle.kts` declares plugins with `apply false` and holds the merged `coverageReport` task (JaCoCo, version in the catalog). Every module and `buildSrc` is included automatically. Every module must have `jacoco` in its `plugins {}` block, the build fails otherwise; the root sets the JaCoCo version for all. `mcpServer`, `desktopApp` and `buildSrc` have no tests yet, so they count as 0%. The report leaves out generated resource classes and Compose `ComposableSingletons`.
 - Gradle configuration cache and build cache are enabled (`gradle.properties`).
 - JVM toolchain is resolved via the foojay plugin; `gradle/gradle-daemon-jvm.properties` pins the daemon JVM.
 - `local.properties` is machine-specific; don't commit changes to it.

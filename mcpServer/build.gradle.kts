@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.kotlinJvm)
     application
+    jacoco
 }
 
 kotlin {
