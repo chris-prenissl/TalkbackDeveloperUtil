@@ -6,15 +6,11 @@ Talkback Developer Util is a desktop remote control for the TalkBack screen read
 
 - Click TalkBack gestures (next, previous, activate, scroll, home, back, ...) and see what it speaks.
 - Install, uninstall, enable and disable a debuggable TalkBack build (the "developer TalkBack") on a device.
-- Install an MCP server so AI coding tools can drive TalkBack.
+- Install an MCP server so AI coding tools can access TalkBack.
 
 Find the macOS app, the developer TalkBack APK and the MCP server on the [releases page](https://github.com/chris-prenissl/TalkbackDeveloperUtil/releases).
 
 Unofficial tool. It is not affiliated with, endorsed by or sponsored by Google. TalkBack and Android are trademarks of Google LLC.
-
-> **For debugging only. Do not trust the signing certificate of the developer TalkBack APK.**
->
-> The developer TalkBack is a debuggable build with a remote control hook.
 
 ## Technologies
 
@@ -28,10 +24,8 @@ _Kotlin Multiplatform_ | _Compose Multiplatform_ | _Koin_ | _adb_ | _TalkBack_ |
 
 ## Usage
 
-There are two ways to work with it. Both end with TalkBack on a device that you can drive.
-
 |              | Desktop app                                                     | Command line                                              |
-|--------------|-----------------------------------------------------------------|-----------------------------------------------------------|
+| ------------ | --------------------------------------------------------------- | --------------------------------------------------------- |
 | For          | Clicking through a screen yourself                              | Letting an AI coding agent drive TalkBack                 |
 | Features     | A window with buttons, speech log, mute and setup               | The MCP server and the developer TalkBack, set up by hand |
 | Requirements | The macOS app, or Gradle and the Android SDK to run from source | `adb` and Java 21 (more if you build from source)         |
@@ -42,9 +36,9 @@ Both need `adb` and a device or emulator, see https://developer.android.com/tool
 
 Prerequisites when running from source: Git, and the Android SDK with platform `android-36` and NDK `28.2.13676358` (set `ANDROID_HOME` or `sdk.dir` in `local.properties`, see https://developer.android.com/studio/install). Gradle downloads the JDKs it needs. The released DMG needs none of this.
 
-1. Get the app.
-   - Released DMG: download it from the [releases page](https://github.com/chris-prenissl/TalkbackDeveloperUtil/releases). It is signed with a Developer ID certificate and notarized by Apple, so it opens normally. Check the file against `SHA256SUMS.txt` from the release.
-   - From source: clone with the submodule, then start it. The TalkBack APK is built from the submodule on the first run (about a minute, then cached).
+1. Get the app
+   - Released DMG: download it from the [releases page](https://github.com/chris-prenissl/TalkbackDeveloperUtil/releases).
+   - From source: clone with the submodule, then start it.
 
      ```bash
      git clone --recurse-submodules https://github.com/chris-prenissl/TalkbackDeveloperUtil.git
@@ -53,8 +47,15 @@ Prerequisites when running from source: Git, and the Android SDK with platform `
      ```
 
      In an existing clone: `git submodule update --init --depth 1`
-2. Pick a device, then use **Developer TalkBack** to install it and switch it on. If the device holds a build signed with another key, the app asks before replacing it.
-3. Use the app:
+
+   > The keys inside `signing/developer-talkback-debug.keystore` are only for providing identity between installs. They are not guarantee source safety
+
+2. Run the app, pick a device, then install **Developer TalkBack** and toggle switch on
+3. On the first install, TalkBack opens dialogs and a tutorial on the device. Accept the dialogs and close the tutorial with **Finish**.
+
+   <img src="screenshots/tutorial.png" alt="TalkBack tutorial on the device, with the Finish button focused" height="300"/>
+
+4. Use the app:
    - Press the control buttons. Spoken output appears in the log, which you can export.
    - Top bar speaker icon: mutes TalkBack (the emulator stays quiet) and shows its output on the device screen.
    - Top bar MCP icon: installs the MCP server and shows a copyable config per AI tool (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI, Codex).
@@ -80,10 +81,11 @@ No desktop app needed. You install the developer TalkBack on the device yourself
    adb shell settings put secure accessibility_enabled 1
    ```
 
-   - The second command replaces the whole list of enabled accessibility services. Read it first with `adb shell settings get secure enabled_accessibility_services`.
-   - If the install fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the device holds a build signed with another key. Run `adb uninstall com.android.talkback` and install again.
-   - With several devices, add `-s <serial>` after `adb`.
-   - A fresh install opens a one-time tutorial that covers the screen. Dismiss it with the `back` command once the server runs.
+   - The second command replaces the whole list of enabled accessibility services. Read it first with `adb shell settings get secure enabled_accessibility_services`
+   - If the install fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the device holds a build signed with another key. Run `adb uninstall com.android.talkback` and install again
+   - With several devices, add `-s <serial>` after `adb`
+   - A fresh install opens a one-time tutorial that covers the screen. Dismiss it with the `back` command once the server runs
+
 3. Unpack the MCP server. This is the folder the desktop app uses too:
 
    ```bash
@@ -92,7 +94,6 @@ No desktop app needed. You install the developer TalkBack on the device yourself
    unzip talkback-mcp-<version>.zip -d ~/.talkback-developer-util/mcp
    ```
 
-   The launcher is then `~/.talkback-developer-util/mcp/talkback-mcp/bin/talkback-mcp`. When built from source it is `mcpServer/build/install/talkback-mcp/bin/talkback-mcp`. In the configs below, replace `/ABSOLUTE/PATH/TO/talkback-mcp` with the absolute path to the `talkback-mcp` folder, because config files do not expand `~`.
 4. Register the server with your coding agent. Open the one you use:
 
 <details>
@@ -103,6 +104,7 @@ claude mcp add --scope user talkback -- /ABSOLUTE/PATH/TO/talkback-mcp/bin/talkb
 ```
 
 Check with `claude mcp list`.
+
 </details>
 
 <details>
@@ -120,6 +122,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`, then r
   }
 }
 ```
+
 </details>
 
 <details>
@@ -137,6 +140,7 @@ Add to `~/.cursor/mcp.json`:
   }
 }
 ```
+
 </details>
 
 <details>
@@ -155,6 +159,7 @@ Add to `.vscode/mcp.json`, or run **MCP: Open User Configuration**:
   }
 }
 ```
+
 </details>
 
 <details>
@@ -172,6 +177,7 @@ Add to `~/.codeium/windsurf/mcp_config.json`:
   }
 }
 ```
+
 </details>
 
 <details>
@@ -189,6 +195,7 @@ Add to `~/.gemini/settings.json`:
   }
 }
 ```
+
 </details>
 
 <details>
@@ -201,6 +208,7 @@ Add to `~/.codex/config.toml`:
 command = "/ABSOLUTE/PATH/TO/talkback-mcp/bin/talkback-mcp"
 args = []
 ```
+
 </details>
 
 <details>
@@ -219,18 +227,52 @@ Put this in a `.mcp.json` in the project root:
   }
 }
 ```
+
 </details>
 
-5. Check it works: ask the agent to list the connected devices with the `talkback` server, then to press `next` and tell you what TalkBack said. The tools are `help`, `list_devices`, `talkback_command` and `talkback_events`.
+#### MCP commands
 
-#### Help and skills for coding agents
+| Tool               | What it does                                                                                              |
+| ------------------ | --------------------------------------------------------------------------------------------------------- |
+| `help`             | The full guide, also available as the `help` prompt (Claude Code: `/mcp__talkback__help`)                 |
+| `list_devices`     | Lists adb devices and emulators with state and model                                                      |
+| `talkback_command` | Performs one command from the table below and returns what TalkBack speaks. Optional: `serial`, `wait_ms` |
+| `talkback_events`  | Reads the buffered speech and handled commands. Optional: `serial`, `clear`                               |
 
-The server explains itself. It sends short instructions when the agent connects, and a `help` tool and a `help` prompt return the full guide: the tools, every command name, a typical walk through a screen and what to do when nothing happens. Ask the agent to call the `talkback` `help` tool, or in Claude Code type `/mcp__talkback__help`.
+`talkback_command` accepts these commands:
 
-Two optional skills go further. The MCP server works without them.
+| Command                | What it does                                          |
+| ---------------------- | ----------------------------------------------------- |
+| `next`                 | Move focus to the next item                           |
+| `previous`             | Move focus to the previous item                       |
+| `activate`             | Double tap the focused item                           |
+| `long_activate`        | Double tap and hold the focused item                  |
+| `back`                 | System back                                           |
+| `home`                 | Go to the home screen                                 |
+| `overview`             | Open the recent apps overview                         |
+| `notifications`        | Open the notification shade                           |
+| `quick_settings`       | Open quick settings                                   |
+| `scroll_up`            | Finger moves up: the list moves forward               |
+| `scroll_down`          | Finger moves down: the list moves back toward the top |
+| `scroll_left`          | Finger moves left                                     |
+| `scroll_right`         | Finger moves right                                    |
+| `page_forward`         | Scroll one page forward                               |
+| `page_back`            | Scroll one page back                                  |
+| `first_in_screen`      | Focus the first item on screen                        |
+| `last_in_screen`       | Focus the last item on screen                         |
+| `next_container`       | Jump to the next container                            |
+| `previous_container`   | Jump to the previous container                        |
+| `next_window`          | Move to the next window                               |
+| `previous_window`      | Move to the previous window                           |
+| `next_granularity`     | Next reading granularity                              |
+| `previous_granularity` | Previous reading granularity                          |
+| `read_from_top`        | Read the screen from the top                          |
+| `read_from_current`    | Read from the focused item                            |
+
+#### Skills for coding agents
 
 | Skill                     | What it does                                                                                                    |
-|---------------------------|-----------------------------------------------------------------------------------------------------------------|
+| ------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `talkback-remote-control` | Teaches an agent the four tools, the command names and how to handle speech timing and device checks            |
 | `talkback-screen-audit`   | Builds on the first one: walks a screen with `next`, collects what is spoken and reports accessibility problems |
 
@@ -240,31 +282,20 @@ Install them into your project with the [skills CLI](https://github.com/vercel-l
 npx skills add chris-prenissl/TalkbackDeveloperUtil
 ```
 
-It lists the two skills and asks which agents to install them for. It copies them into your project's `.agents/skills/`, which Codex, Gemini CLI, GitHub Copilot, OpenCode and others read, and links them for Claude Code. To skip the questions:
-
-```bash
-npx skills add chris-prenissl/TalkbackDeveloperUtil \
-  --skill talkback-remote-control --skill talkback-screen-audit --agent claude-code codex -y
-```
-
-Add `-g` to install for every project instead of the current one. Start a new agent session afterwards. The source of the skills is the `skills/` folder of this repository.
-
 ### Run each feature
 
 | Feature                               | Command                                                                                                              |
-|---------------------------------------|----------------------------------------------------------------------------------------------------------------------|
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | Desktop app                           | `./gradlew :desktopApp:run`                                                                                          |
 | Desktop app with hot reload           | `./gradlew :desktopApp:hotRun --auto`                                                                                |
 | Build only the developer TalkBack APK | `./gradlew :desktopApp:buildDeveloperTalkbackApk`                                                                    |
 | MCP server from source                | `./gradlew :mcpServer:installDist`, then run `mcpServer/build/install/talkback-mcp/bin/talkback-mcp` (needs Java 21) |
-| Tests                                 | `./gradlew :core:jvmTest :shared:jvmTest`                                                                            |
-| Test coverage                         | `./gradlew coverageReport` (HTML in `build/reports/jacoco/coverageReport/html/`)                                     |
 | macOS app and DMG                     | `./gradlew :desktopApp:packageDmg` (output in `desktopApp/build/compose/binaries/main/`)                             |
 
 ### Structure
 
 | Module                 | What it is                                                                                             |
-|------------------------|--------------------------------------------------------------------------------------------------------|
+| ---------------------- | ------------------------------------------------------------------------------------------------------ |
 | `:core`                | Domain and adb layer, no UI. Models, use cases, adb implementations, Koin modules.                     |
 | `:shared`              | Compose UI and presentation (MVVM, one `onEvent` entry point) and the design system in `ui.theme`.     |
 | `:desktopApp`          | Launcher and packaging. Bundles the developer TalkBack APK and the MCP server zip.                     |
@@ -279,9 +310,7 @@ How the pieces connect: the app talks to TalkBack through `adb` (commands as bro
 
 ### Release
 
-GitHub, Actions, **Release macOS**, Run workflow. Choose `patch`, `minor` or `major` (or enter an exact version). The next version is counted up from the highest `v*` tag, pre-releases included. Tick **dry run** to build, sign and notarize without publishing: the files stay in the run as the `release-files-<version>` artifact for 14 days, and a browser download of the DMG gets the quarantine flag, so it tests what users will see. The workflow runs the tests, builds the TalkBack APK from source, packages, signs and notarizes the DMG, builds the MCP zip, and publishes a GitHub release with the DMG, the developer TalkBack APK and the MCP zip, plus `SHA256SUMS.txt`. The DMG is built for Apple Silicon (`arm64`) only, because it bundles the runtime of the build machine. On an Intel Mac, run the app from source.
-
-Only the repository owner can run it, and only through the `release` environment, which holds the signing secrets (see `CLAUDE.md`, "Release signing"). For a local signed build, keep the Developer ID certificate in your login keychain and run `./gradlew :desktopApp:notarizeDmg -PmacSigningIdentity="<name> (<team id>)" --no-configuration-cache` with `NOTARIZATION_APPLE_ID`, `NOTARIZATION_PASSWORD` and `NOTARIZATION_TEAM_ID` set. Without `macSigningIdentity`, `packageDmg` builds an unsigned DMG as before.
+Owner only for now: GitHub, Actions, **Release macOS**, Run workflow. Pick `patch`, `minor` or `major`; tick **dry run** to build without publishing. The DMG is Apple Silicon only. Signing setup: `CLAUDE.md`, "Release signing".
 
 ## Contributing and security
 
