@@ -1,6 +1,7 @@
 package de.christophprenissl.talkbackdeveloperutil.mcp
 
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetFocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
@@ -51,7 +52,7 @@ fun createTalkbackServer(tools: TalkbackTools): Server {
     server.addTool(
         name = "talkback_command",
         description = "Perform a TalkBack screen reader action on the device, like the matching gesture, " +
-            "and return what TalkBack speaks in response. Scroll commands are named by finger direction: " +
+            "and return what TalkBack speaks in response, plus the focused element (class, id, label, state, bounds). Scroll commands are named by finger direction: " +
             "scroll_up moves the list forward, scroll_down back toward the top.",
         inputSchema = ToolSchema(
             properties = buildJsonObject {
@@ -70,8 +71,23 @@ fun createTalkbackServer(tools: TalkbackTools): Server {
         ),
     ) { request -> tools.sendCommand(request.arguments) }
     server.addTool(
+        name = "talkback_focused_element",
+        description = "Describe the element that has TalkBack focus now, with the ids of the elements around it. " +
+            "Use it with a higher ancestor_depth when the focused line of talkback_command holds no id that leads to the source.",
+        inputSchema = ToolSchema(
+            properties = buildJsonObject {
+                serialProperty()
+                putJsonObject("ancestor_depth") {
+                    put("type", "integer")
+                    put("description", "How many levels of parents to search for ids, default ${GetFocusedNode.DEFAULT_ANCESTOR_DEPTH}, at most ${GetFocusedNode.MAX_ANCESTOR_DEPTH}.")
+                }
+            },
+        ),
+        toolAnnotations = ToolAnnotations(readOnlyHint = true),
+    ) { request -> tools.focusedElement(request.arguments) }
+    server.addTool(
         name = "talkback_events",
-        description = "Read the buffered TalkBack output: spoken text and handled commands, oldest first.",
+        description = "Read the buffered TalkBack output: spoken text, focused elements and handled commands, oldest first.",
         inputSchema = ToolSchema(
             properties = buildJsonObject {
                 serialProperty()

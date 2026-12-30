@@ -20,6 +20,7 @@ class FocusedNodeTest {
                 NodeAttribute("ancestorIds", "checkout_pay < checkout"),
                 NodeAttribute("contentDescription", "Pay\\nnow"),
                 NodeAttribute("clickable", "true"),
+                NodeAttribute("isPassword", "false"),
                 NodeAttribute("heading", "false"),
                 NodeAttribute("enabled", "true"),
                 NodeAttribute("bounds", "[1,2][3,4]"),

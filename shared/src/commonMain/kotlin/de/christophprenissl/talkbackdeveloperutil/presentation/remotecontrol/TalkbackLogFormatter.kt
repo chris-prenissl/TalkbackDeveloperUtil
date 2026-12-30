@@ -9,6 +9,7 @@ object TalkbackLogFormatter {
 
     private fun SpokenItem.toLine(): String {
         val spoken = if (lines.isEmpty()) NOTHING_SPOKEN else lines.joinToString(LINE_SEPARATOR)
-        return "$at | ${command.wireName} | $spoken"
+        val focused = focusedNode?.let { " | ${it.title} | ${it.details}" }.orEmpty()
+        return "$at | ${command.wireName} | $spoken$focused"
     }
 }

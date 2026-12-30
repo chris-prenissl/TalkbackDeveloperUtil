@@ -163,6 +163,26 @@ class TalkbackRemoteTest {
     }
 
     @Test
+    fun parsesPasswordFieldsAndIgnoresUnknownFields() {
+        val line = """I/TalkbackRemote(1): {"event":"focus","text":"***","isPassword":true,"addedLater":"value"}"""
+
+        assertEquals(
+            RemoteEventParser.parseLogcat(line),
+            listOf<TalkbackEvent>(TalkbackEvent.Focus(FocusedNode(text = "***", isPassword = true))),
+        )
+    }
+
+    @Test
+    fun unreadableFocusEventDoesNotStopTheFollowingEvents() {
+        val logcat = """
+            I/TalkbackRemote(1): {"event":"focus","bounds":"wrong type"}
+            I/TalkbackRemote(1): {"event":"speech","text":"Pay"}
+        """.trimIndent()
+
+        assertEquals(listOf<TalkbackEvent>(TalkbackEvent.Speech("Pay")), RemoteEventParser.parseLogcat(logcat))
+    }
+
+    @Test
     fun focusWithoutDetailsStillParses() {
         val line = """I/TalkbackRemote(1): {"event":"focus","bounds":[1,2]}"""
 
