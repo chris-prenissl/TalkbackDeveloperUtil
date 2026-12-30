@@ -4,6 +4,9 @@ import de.christophprenissl.talkbackdeveloperutil.core.data.adb.AdbClient
 import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessResult
 import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessRunner
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CheckedState
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.NodeBounds
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import kotlinx.coroutines.test.runTest
@@ -64,6 +67,27 @@ class TalkbackRemoteTest {
     }
 
     @Test
+    fun focusedNodeIsReadFromTheBroadcastReply() = runTest {
+        val reply = """{"class":"android.widget.Button","ancestorIds":["pay","checkout"],"contentDescription":"Say \"hi\""}"""
+        val [remote, runner] = remote("Broadcast completed: result=-1, data=\"$reply\"")
+
+        val expected = FocusedNode(
+            className = "android.widget.Button",
+            ancestorIds = listOf("pay", "checkout"),
+            contentDescription = "Say \"hi\"",
+        )
+        assertEquals(Outcome.Success(expected), remote.focusedNode(ancestorDepth = 5))
+        assertTrue(runner.commands.single().last().endsWith("--es command focused_node --ei ancestor_depth 5"))
+    }
+
+    @Test
+    fun emptyReplyMeansNothingHasFocus() = runTest {
+        val [remote, _] = remote("Broadcast completed: result=-1, data=\"\"")
+
+        assertEquals(Outcome.Success(null), remote.focusedNode(ancestorDepth = 1))
+    }
+
+    @Test
     fun noReceiverMeansDeveloperTalkbackIsNotRunning() = runTest {
         val [remote, _] = remote("Broadcast completed: result=0")
         val result = remote.send(TalkbackCommand.Next)
@@ -101,6 +125,50 @@ class TalkbackRemoteTest {
                 TalkbackEvent.CommandRejected("bogus"),
             ),
             RemoteEventParser.parseLogcat(logcat),
+        )
+    }
+
+    @Test
+    fun parsesTheFocusedNode() {
+        val line = """I/TalkbackRemote(1): {"event":"focus","package":"com.example","class":"android.widget.Switch",""" +
+            """"ancestorIds":["gift_wrap","checkout"],"contentDescription":"Gift wrap","bounds":[0,844,1440,1096],""" +
+            """"clickable":true,"heading":false,"enabled":true,"checked":0}"""
+
+        val expected = FocusedNode(
+            packageName = "com.example",
+            className = "android.widget.Switch",
+            ancestorIds = listOf("gift_wrap", "checkout"),
+            contentDescription = "Gift wrap",
+            bounds = NodeBounds(0, 844, 1440, 1096),
+            isClickable = true,
+            checkedState = CheckedState.Unchecked,
+        )
+        assertEquals(
+            RemoteEventParser.parseLogcat(line),
+            listOf<TalkbackEvent>(TalkbackEvent.Focus(expected))
+        )
+    }
+
+    @Test
+    fun parsesEveryCheckedStateAndIgnoresUnknownOnes() {
+        fun checkedStateFor(wireValue: Int): CheckedState? {
+            val line = """I/TalkbackRemote(1): {"event":"focus","checked":$wireValue}"""
+            return (RemoteEventParser.parseLogcat(line).single() as TalkbackEvent.Focus).node.checkedState
+        }
+
+        assertEquals(
+            listOf(CheckedState.Unchecked, CheckedState.Checked, CheckedState.PartiallyChecked, null),
+            (0..3).map(::checkedStateFor),
+        )
+    }
+
+    @Test
+    fun focusWithoutDetailsStillParses() {
+        val line = """I/TalkbackRemote(1): {"event":"focus","bounds":[1,2]}"""
+
+        assertEquals(
+            RemoteEventParser.parseLogcat(line),
+            listOf<TalkbackEvent>(TalkbackEvent.Focus(FocusedNode()))
         )
     }
 }

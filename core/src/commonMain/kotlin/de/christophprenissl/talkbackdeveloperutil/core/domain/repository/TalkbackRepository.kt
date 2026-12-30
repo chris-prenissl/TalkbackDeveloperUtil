@@ -1,6 +1,7 @@
 package de.christophprenissl.talkbackdeveloperutil.core.domain.repository
 
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackStatus
@@ -11,7 +12,9 @@ interface TalkbackRepository {
 
     suspend fun send(serial: String, command: TalkbackCommand): Outcome<Unit>
 
-    fun speech(serial: String): Flow<String>
+    fun liveEvents(serial: String): Flow<TalkbackEvent>
+
+    suspend fun focusedNode(serial: String, ancestorDepth: Int): Outcome<FocusedNode?>
 
     suspend fun events(serial: String): List<TalkbackEvent>
 

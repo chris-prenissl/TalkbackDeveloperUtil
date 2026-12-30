@@ -10,6 +10,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.Setting
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.TalkbackRepository
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ConnectDevice
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetFocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetTalkbackStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallDeveloperTalkback
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetMcpServerStatus
@@ -66,6 +67,7 @@ class CoreModuleTest {
         koin.get<SetDeveloperTalkbackEnabled>()
         koin.get<SetSpeechMuted>()
         koin.get<InstallDeveloperTalkback>()
+        koin.get<GetFocusedNode>()
         koin.get<ReadTalkbackEvents>()
         koin.get<ObserveSettings>()
         koin.get<GetMcpServerStatus>()

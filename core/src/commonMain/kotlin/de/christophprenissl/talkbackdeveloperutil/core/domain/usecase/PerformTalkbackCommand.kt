@@ -2,7 +2,10 @@ package de.christophprenissl.talkbackdeveloperutil.core.domain.usecase
 
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.flatMap
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CommandResult
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.TalkbackRepository
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.Channel
@@ -26,27 +29,34 @@ class PerformTalkbackCommand(
         serial: String? = null,
         timeout: Duration = DEFAULT_SPEECH_TIMEOUT,
         quietPeriod: Duration = DEFAULT_QUIET_PERIOD,
-    ): Outcome<List<String>> {
+    ): Outcome<CommandResult> {
         val target = serial?.let { Outcome.Success(it) } ?: resolveDevice()
         return target.flatMap { resolvedSerial ->
             talkbackRepository.connect(resolvedSerial).flatMap {
-                sendAndCollectSpeech(resolvedSerial, command, timeout, quietPeriod)
+                sendAndCollectResult(resolvedSerial, command, timeout, quietPeriod)
             }
         }
     }
 
-    private suspend fun sendAndCollectSpeech(
+    private suspend fun sendAndCollectResult(
         serial: String,
         command: TalkbackCommand,
         timeout: Duration,
         quietPeriod: Duration,
-    ): Outcome<List<String>> = coroutineScope {
+    ): Outcome<CommandResult> = coroutineScope {
         val spoken = mutableListOf<String>()
+        var focusedNode: FocusedNode? = null
         val spokenSignal = Channel<Unit>(Channel.CONFLATED)
         val collector = launch(start = CoroutineStart.UNDISPATCHED) {
-            talkbackRepository.speech(serial).collect {
-                spoken += it
-                spokenSignal.trySend(Unit)
+            talkbackRepository.liveEvents(serial).collect { event ->
+                when (event) {
+                    is TalkbackEvent.Focus -> focusedNode = event.node
+                    is TalkbackEvent.Speech -> {
+                        spoken += event.text.trim()
+                        spokenSignal.trySend(Unit)
+                    }
+                    is TalkbackEvent.CommandHandled, is TalkbackEvent.CommandRejected -> Unit
+                }
             }
         }
         val sent = talkbackRepository.send(serial, command)
@@ -62,6 +72,6 @@ class PerformTalkbackCommand(
             }
         }
         collector.cancel()
-        Outcome.Success(spoken.toList())
+        Outcome.Success(CommandResult(spoken.toList(), focusedNode))
     }
 }

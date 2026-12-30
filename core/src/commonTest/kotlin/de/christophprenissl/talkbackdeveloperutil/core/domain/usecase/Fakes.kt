@@ -2,6 +2,7 @@ package de.christophprenissl.talkbackdeveloperutil.core.domain.usecase
 
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Device
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackStatus
@@ -24,12 +25,13 @@ class FakeDeviceRepository(var devices: List<Device>) : DeviceRepository {
 }
 
 class FakeTalkbackRepository(private val scope: CoroutineScope) : TalkbackRepository {
-    private val speechFlow = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    private val eventFlow = MutableSharedFlow<TalkbackEvent>(extraBufferCapacity = 16)
 
     val calls = mutableListOf<String>()
     var connectOutcome: Outcome<Unit> = Outcome.Success(Unit)
     var sendOutcome: Outcome<Unit> = Outcome.Success(Unit)
     var speechAfterSend: List<Pair<Duration, String>> = emptyList()
+    var focusAfterSend: FocusedNode? = null
     var events: List<TalkbackEvent> = emptyList()
     var status = TalkbackStatus(developerTalkbackInstalled = true, developerTalkbackEnabled = false, stockEnabled = true)
 
@@ -42,16 +44,22 @@ class FakeTalkbackRepository(private val scope: CoroutineScope) : TalkbackReposi
         calls += "send $serial ${command.wireName}"
         if (sendOutcome is Outcome.Success) {
             scope.launch {
+                focusAfterSend?.let { eventFlow.emit(TalkbackEvent.Focus(it)) }
                 speechAfterSend.forEach { [delayBefore, text] ->
                     delay(delayBefore)
-                    speechFlow.emit(text)
+                    eventFlow.emit(TalkbackEvent.Speech(text))
                 }
             }
         }
         return sendOutcome
     }
 
-    override fun speech(serial: String): Flow<String> = speechFlow
+    override fun liveEvents(serial: String): Flow<TalkbackEvent> = eventFlow
+
+    override suspend fun focusedNode(serial: String, ancestorDepth: Int): Outcome<FocusedNode?> {
+        calls += "focusedNode $serial $ancestorDepth"
+        return Outcome.Success(focusAfterSend)
+    }
 
     override suspend fun events(serial: String): List<TalkbackEvent> = events
 

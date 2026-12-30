@@ -1,6 +1,8 @@
 package de.christophprenissl.talkbackdeveloperutil.core.domain.usecase
 
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CommandResult
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
@@ -22,9 +24,21 @@ class PerformTalkbackCommandTest {
 
         val outcome = useCase(talkback)(TalkbackCommand.Next)
 
-        assertEquals(Outcome.Success(listOf("Wi-Fi", "Mobile")), outcome)
+        assertEquals(Outcome.Success(CommandResult(listOf("Wi-Fi", "Mobile"))), outcome)
         assertEquals(400, currentTime)
         assertEquals(listOf("connect emu", "send emu next"), talkback.calls)
+    }
+
+    @Test
+    fun returnsTheNodeThatReceivedFocusWithItsSpeech() = runTest {
+        val payButton = FocusedNode(className = "android.widget.Button", resourceId = "checkout_pay")
+        val talkback = FakeTalkbackRepository(backgroundScope)
+        talkback.focusAfterSend = payButton
+        talkback.speechAfterSend = listOf(0.milliseconds to "Pay now, Button")
+
+        val outcome = useCase(talkback)(TalkbackCommand.Next)
+
+        assertEquals(Outcome.Success(CommandResult(listOf("Pay now, Button"), payButton)), outcome)
     }
 
     @Test
@@ -33,7 +47,7 @@ class PerformTalkbackCommandTest {
 
         val outcome = useCase(talkback)(TalkbackCommand.Next, timeout = 1000.milliseconds)
 
-        assertEquals(Outcome.Success(emptyList()), outcome)
+        assertEquals(Outcome.Success(CommandResult()), outcome)
         assertEquals(1000, currentTime)
     }
 

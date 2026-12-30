@@ -2,6 +2,7 @@ package de.christophprenissl.talkbackdeveloperutil.core.data.talkback
 
 import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessStreamer
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackStatus
@@ -12,8 +13,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -36,9 +35,13 @@ class AdbTalkbackRepository(
         return connection.remote.send(command)
     }
 
-    override fun speech(serial: String): Flow<String> {
-        val connection = connections[serial] ?: return emptyFlow()
-        return connection.events.filterIsInstance<TalkbackEvent.Speech>().map { it.text.trim() }
+    override fun liveEvents(serial: String): Flow<TalkbackEvent> =
+        connections[serial]?.events ?: emptyFlow()
+
+    override suspend fun focusedNode(serial: String, ancestorDepth: Int): Outcome<FocusedNode?> {
+        val connection = connection(serial)
+            ?: return Outcome.Failure("Could not open a live connection to $serial.")
+        return connection.remote.focusedNode(ancestorDepth)
     }
 
     override suspend fun events(serial: String): List<TalkbackEvent> = devices.of(serial).remote.events()

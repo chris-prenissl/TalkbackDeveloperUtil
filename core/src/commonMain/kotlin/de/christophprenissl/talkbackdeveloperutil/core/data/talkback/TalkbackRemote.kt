@@ -3,6 +3,7 @@ package de.christophprenissl.talkbackdeveloperutil.core.data.talkback
 import de.christophprenissl.talkbackdeveloperutil.core.data.adb.ShellExecutor
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.map
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 
@@ -13,12 +14,14 @@ class TalkbackRemote(private val shell: ShellExecutor) {
         private const val MUTE_SPEECH = "mute_speech"
         private const val UNMUTE_SPEECH = "unmute_speech"
         private const val SPEECH_STATE = "speech_state"
+        private const val FOCUSED_NODE = "focused_node"
+        private const val ANCESTOR_DEPTH_EXTRA = "ancestor_depth"
         private const val SPEECH_MUTED_REPLY = "muted=true"
         private const val RESULT_OK = -1
         private const val RESULT_NO_RECEIVER = 0
         private const val NO_RECEIVER_MESSAGE =
             "No receiver answered. Install the developer TalkBack debug APK and enable its accessibility service."
-        private val BROADCAST_REPLY = Regex("""result=(-?\d+)(?:, data="([^"]*)")?""")
+        private val BROADCAST_REPLY = Regex("""result=(-?\d+)(?:, data="(.*)")?""")
     }
 
     suspend fun send(command: TalkbackCommand): Outcome<Unit> = broadcast(command.wireName).map { }
@@ -29,6 +32,9 @@ class TalkbackRemote(private val shell: ShellExecutor) {
     suspend fun speechMuted(): Boolean =
         (broadcast(SPEECH_STATE) as? Outcome.Success)?.value == SPEECH_MUTED_REPLY
 
+    suspend fun focusedNode(ancestorDepth: Int): Outcome<FocusedNode?> =
+        broadcast(FOCUSED_NODE, "--ei $ANCESTOR_DEPTH_EXTRA $ancestorDepth").map(RemoteEventParser::parseNode)
+
     suspend fun events(): List<TalkbackEvent> =
         RemoteEventParser.parseLogcat(shell.shell("logcat -d -v brief -s $LOG_TAG:I").stdout)
 
@@ -36,8 +42,9 @@ class TalkbackRemote(private val shell: ShellExecutor) {
         shell.shell("logcat -c")
     }
 
-    private suspend fun broadcast(commandName: String): Outcome<String> {
-        val result = shell.shell("cmd activity broadcast -a $COMMAND_ACTION --es command $commandName")
+    private suspend fun broadcast(commandName: String, vararg extras: String): Outcome<String> {
+        val arguments = listOf("--es command $commandName", *extras).joinToString(" ")
+        val result = shell.shell("cmd activity broadcast -a $COMMAND_ACTION $arguments")
         if (!result.isSuccess) {
             return Outcome.Failure(result.stderr.ifBlank { "adb exited with ${result.exitCode}" }.trim())
         }

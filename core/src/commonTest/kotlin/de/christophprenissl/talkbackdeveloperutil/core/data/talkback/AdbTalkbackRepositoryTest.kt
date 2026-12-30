@@ -4,6 +4,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.data.adb.AdbClient
 import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessResult
 import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessRunner
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CommandResult
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Device
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.DeviceRepository
@@ -36,7 +37,7 @@ class AdbTalkbackRepositoryTest {
 
         val outcome = useCase(TalkbackCommand.Home)
 
-        assertEquals(Outcome.Success(listOf("Home", "Pixel Launcher")), outcome)
+        assertEquals(Outcome.Success(CommandResult(listOf("Home", "Pixel Launcher"))), outcome)
         assertEquals(
             listOf(
                 "log -p i -t TalkbackRemote __talkback_stream_ready__",
