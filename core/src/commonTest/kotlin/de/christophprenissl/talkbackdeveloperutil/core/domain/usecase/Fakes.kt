@@ -32,6 +32,7 @@ class FakeTalkbackRepository(private val scope: CoroutineScope) : TalkbackReposi
     var sendOutcome: Outcome<Boolean?> = Outcome.Success(null)
     var speechAfterSend: List<Pair<Duration, String>> = emptyList()
     var focusAfterSend: FocusedNode? = null
+    var eventsAfterSend: List<TalkbackEvent> = emptyList()
     var events: List<TalkbackEvent> = emptyList()
     var status = TalkbackStatus(developerTalkbackInstalled = true, developerTalkbackEnabled = false, stockEnabled = true)
 
@@ -44,6 +45,7 @@ class FakeTalkbackRepository(private val scope: CoroutineScope) : TalkbackReposi
         calls += "send $serial ${command.wireName}"
         if (sendOutcome is Outcome.Success) {
             scope.launch {
+                eventsAfterSend.forEach { eventFlow.emit(it) }
                 focusAfterSend?.let { eventFlow.emit(TalkbackEvent.Focus(it)) }
                 speechAfterSend.forEach { [delayBefore, text] ->
                     delay(delayBefore)

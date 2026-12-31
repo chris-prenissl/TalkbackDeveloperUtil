@@ -4,6 +4,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CommandResult
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -42,11 +43,29 @@ class PerformTalkbackCommandTest {
     }
 
     @Test
-    fun resultSaysWhetherTheCommandWasPerformed() = runTest {
+    fun hintsAreKeptApartFromTheAnswer() = runTest {
         val talkback = FakeTalkbackRepository(backgroundScope)
-        talkback.sendOutcome = Outcome.Success(false)
+        talkback.eventsAfterSend = listOf(TalkbackEvent.Speech("Double-tap to activate", isHint = true))
+        talkback.speechAfterSend = listOf(100.milliseconds to "Search")
 
-        assertEquals(Outcome.Success(CommandResult(performed = false)), useCase(talkback)(TalkbackCommand.ScrollUp))
+        val outcome = useCase(talkback)(TalkbackCommand.Next)
+
+        assertEquals(
+            Outcome.Success(CommandResult(spoken = listOf("Search"), hints = listOf("Double-tap to activate"))),
+            outcome,
+        )
+    }
+
+    @Test
+    fun eventsBeforeTheCommandStartedAreDropped() = runTest {
+        val talkback = FakeTalkbackRepository(backgroundScope)
+        talkback.eventsAfterSend = listOf(
+            TalkbackEvent.Speech("Late answer to the previous command"),
+            TalkbackEvent.CommandStarted("next"),
+        )
+        talkback.speechAfterSend = listOf(100.milliseconds to "Search")
+
+        assertEquals(Outcome.Success(CommandResult(listOf("Search"))), useCase(talkback)(TalkbackCommand.Next))
     }
 
     @Test

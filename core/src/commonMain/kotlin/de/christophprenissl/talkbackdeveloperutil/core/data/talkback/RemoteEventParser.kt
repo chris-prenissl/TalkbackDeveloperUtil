@@ -31,8 +31,9 @@ object RemoteEventParser {
 
     private fun JsonObject.toEvent(): TalkbackEvent? =
         when (content("event")) {
-            "speech" -> content("text")?.let(TalkbackEvent::Speech)
+            "speech" -> content("text")?.let { TalkbackEvent.Speech(it, isHint = boolean("hint") == true) }
             "focus" -> TalkbackEvent.Focus(toFocusedNodeDomain())
+            "started" -> content("name")?.let(TalkbackEvent::CommandStarted)
             "command" -> content("name")?.let { TalkbackEvent.CommandHandled(it, boolean("performed")) }
             "rejected" -> content("name")?.let(TalkbackEvent::CommandRejected)
             else -> null

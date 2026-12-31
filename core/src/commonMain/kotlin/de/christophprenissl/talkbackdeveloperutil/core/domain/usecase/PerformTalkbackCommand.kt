@@ -2,6 +2,7 @@ package de.christophprenissl.talkbackdeveloperutil.core.domain.usecase
 
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.flatMap
+import de.christophprenissl.talkbackdeveloperutil.core.domain.map
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CommandResult
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
@@ -44,36 +45,61 @@ class PerformTalkbackCommand(
         timeout: Duration,
         quietPeriod: Duration,
     ): Outcome<CommandResult> = coroutineScope {
-        val spoken = mutableListOf<String>()
-        var focusedNode: FocusedNode? = null
-        val spokenSignal = Channel<Unit>(Channel.CONFLATED)
+        val response = CommandResponse(command)
         val collector = launch(start = CoroutineStart.UNDISPATCHED) {
-            talkbackRepository.liveEvents(serial).collect { event ->
-                when (event) {
-                    is TalkbackEvent.Focus -> focusedNode = event.node
-                    is TalkbackEvent.Speech -> {
-                        spoken += event.text.trim()
-                        spokenSignal.trySend(Unit)
-                    }
-                    is TalkbackEvent.CommandHandled, is TalkbackEvent.CommandRejected -> Unit
-                }
-            }
+            talkbackRepository.liveEvents(serial).collect(response::record)
         }
-        val performed = when (val sent = talkbackRepository.send(serial, command)) {
-            is Outcome.Failure -> {
-                collector.cancel()
-                return@coroutineScope sent
-            }
-            is Outcome.Success -> sent.value
-        }
-        withTimeoutOrNull(timeout) {
-            spokenSignal.receive()
-            var morePending = true
-            while (morePending) {
-                morePending = withTimeoutOrNull(quietPeriod) { spokenSignal.receive() } != null
-            }
+        val outcome = talkbackRepository.send(serial, command).map { performed ->
+            withTimeoutOrNull(timeout) { response.awaitSettled(quietPeriod) }
+            response.toResult(performed)
         }
         collector.cancel()
-        Outcome.Success(CommandResult(spoken.toList(), focusedNode, performed))
+        outcome
+    }
+
+    private class CommandResponse(private val command: TalkbackCommand) {
+        private val spoken = mutableListOf<String>()
+        private val hints = mutableListOf<String>()
+        private var focusedNode: FocusedNode? = null
+        private val reactions = Channel<Unit>(Channel.CONFLATED)
+
+        fun record(event: TalkbackEvent) {
+            when (event) {
+                is TalkbackEvent.CommandStarted -> if (event.name == command.wireName) forgetEarlierEvents()
+                is TalkbackEvent.Focus -> focusedNode = event.node
+                is TalkbackEvent.Speech -> recordSpeech(event)
+                is TalkbackEvent.CommandHandled, is TalkbackEvent.CommandRejected -> Unit
+            }
+        }
+
+        suspend fun awaitSettled(quietPeriod: Duration) {
+            reactions.receive()
+            while (true) {
+                withTimeoutOrNull(quietPeriod) { reactions.receive() } ?: return
+            }
+        }
+
+        fun toResult(performed: Boolean?) = CommandResult(
+            spoken = spoken.toList(),
+            focusedNode = focusedNode,
+            performed = performed,
+            hints = hints.toList(),
+        )
+
+        private fun recordSpeech(speech: TalkbackEvent.Speech) {
+            if (speech.isHint) {
+                hints += speech.text.trim()
+            } else {
+                spoken += speech.text.trim()
+                reactions.trySend(Unit)
+            }
+        }
+
+        private fun forgetEarlierEvents() {
+            spoken.clear()
+            hints.clear()
+            focusedNode = null
+            reactions.tryReceive()
+        }
     }
 }

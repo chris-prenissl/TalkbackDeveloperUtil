@@ -8,6 +8,7 @@ object ResultText {
     fun of(result: CommandResult): String = listOfNotNull(
         summaryOf(result),
         result.spoken.takeIf { it.isNotEmpty() }?.joinToString("\n", prefix = "spoken:\n") { "- $it" },
+        result.hints.takeIf { it.isNotEmpty() }?.joinToString("\n", prefix = "hints:\n") { "- $it" },
         result.focusedNode?.let { "focused: ${of(it)}" },
     ).joinToString("\n")
 
@@ -29,8 +30,9 @@ object ResultText {
     }
 
     private fun of(event: TalkbackEvent): String = when (event) {
-        is TalkbackEvent.Speech -> "speech: ${event.text}"
+        is TalkbackEvent.Speech -> if (event.isHint) "hint: ${event.text}" else "speech: ${event.text}"
         is TalkbackEvent.Focus -> "focus: ${of(event.node)}"
+        is TalkbackEvent.CommandStarted -> "started: ${event.name}"
         is TalkbackEvent.CommandHandled -> "command: ${event.name}" + if (event.performed == false) " (not performed)" else ""
         is TalkbackEvent.CommandRejected -> "rejected: ${event.name}"
     }

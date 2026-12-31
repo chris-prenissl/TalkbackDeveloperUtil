@@ -237,7 +237,7 @@ class RemoteControlViewModel(
     }
 
     private fun recordResult(command: TalkbackCommand, result: CommandResult) {
-        val entry = SpokenItem(nextEntryId++, clock.now(), command, result.spoken, result.focusedNode?.toItem())
+        val entry = SpokenItem(nextEntryId++, clock.now(), command, result.spoken + result.hints, result.focusedNode?.toItem())
         update { copy(history = (listOf(entry) + history).take(HISTORY_LIMIT)) }
     }
 

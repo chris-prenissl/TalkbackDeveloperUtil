@@ -141,14 +141,18 @@ class TalkbackRemoteTest {
     }
 
     @Test
-    fun parsesCommandResults() {
+    fun parsesHintsAndResults() {
         val logcat = """
+            {"event":"started","name":"activate"}
             {"event":"command","name":"activate","performed":false}
+            {"event":"speech","text":"Double-tap to activate","hint":true}
         """.trimIndent()
 
         assertEquals(
             listOf(
+                TalkbackEvent.CommandStarted("activate"),
                 TalkbackEvent.CommandHandled("activate", performed = false),
+                TalkbackEvent.Speech("Double-tap to activate", isHint = true),
             ),
             RemoteEventParser.parseLogcat(logcat),
         )
