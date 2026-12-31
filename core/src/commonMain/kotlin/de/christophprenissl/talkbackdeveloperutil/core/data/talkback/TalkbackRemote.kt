@@ -17,6 +17,7 @@ class TalkbackRemote(private val shell: ShellExecutor) {
         const val FOCUSED_NODE = "focused_node"
         private const val PERFORMED_REPLY = "performed=true"
         private const val NOT_PERFORMED_REPLY = "performed=false"
+        private const val EVENTS_CLEARED_MARKER = "__talkback_events_cleared__"
         private const val ANCESTOR_DEPTH_EXTRA = "ancestor_depth"
         private const val SPEECH_MUTED_REPLY = "muted=true"
         private const val RESULT_OK = -1
@@ -45,10 +46,12 @@ class TalkbackRemote(private val shell: ShellExecutor) {
         broadcast(FOCUSED_NODE, "--ei $ANCESTOR_DEPTH_EXTRA $ancestorDepth").map(RemoteEventParser::parseNode)
 
     suspend fun events(): List<LoggedEvent> =
-        RemoteEventParser.parseLog(shell.shell("logcat -d -v time -s $LOG_TAG:I").stdout)
+        RemoteEventParser.parseLog(
+            shell.shell("logcat -d -v time -s $LOG_TAG:I").stdout.substringAfterLast(EVENTS_CLEARED_MARKER),
+        )
 
     suspend fun clearEvents() {
-        shell.shell("logcat -c")
+        shell.shell("log -p i -t $LOG_TAG $EVENTS_CLEARED_MARKER")
     }
 
     private suspend fun broadcast(commandName: String, vararg extras: String): Outcome<String> {

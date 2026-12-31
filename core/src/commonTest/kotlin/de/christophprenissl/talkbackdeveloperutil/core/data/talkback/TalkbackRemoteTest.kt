@@ -58,14 +58,25 @@ class TalkbackRemoteTest {
     }
 
     @Test
-    fun eventsAreReadWithTheirTime() = runTest {
+    fun eventsAreReadAfterTheLastClearMarkerWithTheirTime() = runTest {
         val [remote, _] = remote(
             """
+            12-31 13:00:00.100 I/TalkbackRemote( 1): {"event":"speech","text":"Old"}
+            12-31 13:00:01.100 I/TalkbackRemote( 1): __talkback_events_cleared__
             12-31 13:00:02.100 I/TalkbackRemote( 1): {"event":"speech","text":"New"}
             """.trimIndent(),
         )
 
         assertEquals(listOf(LoggedEvent(TalkbackEvent.Speech("New"), "13:00:02.100")), remote.events())
+    }
+
+    @Test
+    fun clearingEventsKeepsTheDeviceLog() = runTest {
+        val [remote, runner] = remote("")
+
+        remote.clearEvents()
+
+        assertEquals("log -p i -t TalkbackRemote __talkback_events_cleared__", runner.commands.single().last())
     }
 
     @Test

@@ -94,7 +94,7 @@ fun createTalkbackServer(tools: TalkbackTools): Server {
                 serialProperty()
                 putJsonObject("clear") {
                     put("type", "boolean")
-                    put("description", "Empty the buffer after reading.")
+                    put("description", "After reading, hide everything read so far from later calls. The device log itself is kept.")
                 }
             },
         ),
