@@ -79,6 +79,8 @@ To walk a screen and report accessibility problems, use the `talkback-screen-aud
 ## Tips
 
 - Use `talkback_events` with `clear: true` before a step when you want only the speech of that step.
+- `read_from_top` and `read_from_current` keep reading after the call returns. Collect the rest with `talkback_events`.
+- The server has no tools for text input, keys, font size or rotation. Use `adb`, see `talkback-screen-audit`.
 - Speech can arrive a moment after the command. If a result looks empty, read `talkback_events` again before concluding that nothing was spoken.
 
 ## Learn how TalkBack works

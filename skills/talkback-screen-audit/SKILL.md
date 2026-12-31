@@ -10,10 +10,11 @@ This skill builds on `talkback-remote-control`. Read that skill first for the `t
 ## Walk the screen
 
 1. Do the checks from `talkback-remote-control` ("Before you start"): a ready device and a working developer TalkBack. If a command fails because nobody receives it, stop and tell the user.
-2. Send `first_in_screen` to start at the top.
-3. Send `next` repeatedly. After each call read the returned speech. Stop when the first element is spoken again or `last_in_screen` is reached.
-4. Collect the sequence of spoken texts with the `focused:` line of each. The texts are what a screen reader user hears, in order.
-5. Use `activate` to follow a control, read the new screen the same way, then `back`.
+2. Call `talkback_screen` and `talkback_screenshot` for an overview: elements in the picture that are missing in the list, and lines marked with `!`. The marks are hints, judge each one. The list holds only what is loaded, scroll and call it again.
+3. Send `first_in_screen` to start at the top.
+4. Send `next` repeatedly. After each call read the returned speech. Stop when the first element is spoken again or `last_in_screen` is reached.
+5. Collect the sequence of spoken texts with the `focused:` line of each. The texts are what a screen reader user hears, in order.
+6. Use `activate` to follow a control, read the new screen the same way, then `back`.
 
 ## What to look for
 
@@ -25,6 +26,20 @@ This skill builds on `talkback-remote-control`. Read that skill first for the `t
 - An illogical order compared with the visual layout.
 - Focus that gets stuck, skips content or leaves the screen unexpectedly.
 - Content that is only reachable after scrolling and never announced.
+
+- A control that answers `activate` with "no effect observed".
+- A changed screen or message that is never spoken, such as a new result without `liveRegion`.
+
+## Test other settings
+
+The server has no tools for these, use `adb -s <serial> shell`. Note the old value first and restore it afterwards.
+
+| Check                  | Command                                                                                                 |
+|------------------------|---------------------------------------------------------------------------------------------------------|
+| Large text             | `settings get system font_scale`, then `settings put system font_scale 2.0`                             |
+| Landscape              | `settings put system accelerometer_rotation 0`, then `settings put system user_rotation 1` (0 portrait) |
+| Type into a text field | `input text 'hello'`                                                                                    |
+| Keyboard focus         | `input keyevent KEYCODE_TAB`, `input keyevent KEYCODE_ENTER`                                            |
 
 ## Find the source
 

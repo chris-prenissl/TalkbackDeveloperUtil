@@ -44,6 +44,7 @@ object HelpGuide {
         Troubleshooting
         - Command fails: install and enable the developer TalkBack with the desktop app. Only one TalkBack may be enabled.
         - Tutorial covers the screen after an install: send back.
+        - read_from_top and read_from_current keep reading after the call returns: collect the rest with talkback_events.
         - Nothing spoken: read talkback_events, speech can arrive late. Raise wait_ms on slow screens.
         - No focused element: focus did not move, or the developer TalkBack is outdated.
         - Result says sent instead of performed: update the developer TalkBack.
