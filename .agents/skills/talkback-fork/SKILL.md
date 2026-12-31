@@ -27,9 +27,9 @@ Fresh clone of this repository: `git submodule update --init --depth 1`.
 
 Debuggable APKs only. Package `com.android.talkback`, service `com.android.talkback/com.google.android.marvin.talkback.TalkBackService`. The code is in `talkback/src/main/java/com/google/android/accessibility/talkback/remote/`; the Kotlin side is `core/data/talkback/`.
 
-Send: `adb shell am broadcast -a com.android.talkback.remote.COMMAND --es command <name>`. The app uses `cmd activity broadcast`, which is much faster. Reply: result -1 with `data="ok"`, or result 1 with the valid names.
+Send: `adb shell am broadcast -a com.android.talkback.remote.COMMAND --es command <name>`. The app uses `cmd activity broadcast`, which is much faster. Reply: result -1 with `data="performed=true"` or `"performed=false"`, or result 1 with the valid names.
 
-Read: `adb logcat -s TalkbackRemote:I`, JSON lines with `event` = `speech`, `focus`, `command` or `rejected`.
+Read: `adb logcat -s TalkbackRemote:I`, JSON lines with `event` = `started`, `command`, `rejected`, `speech`, `focus`, `clicked`, `scrolled` or `window`. Queries are not logged.
 
 | File                       | Holds                                                                             |
 |----------------------------|-----------------------------------------------------------------------------------|
@@ -38,12 +38,20 @@ Read: `adb logcat -s TalkbackRemote:I`, JSON lines with `event` = `speech`, `foc
 | `FocusedNodeReporter.java` | Logs `focus` just before the speech of that element                               |
 | `FocusedNodeJson.java`     | Fields of a focused element, empty ones left out                                  |
 | `RemoteFocusQuery.java`    | `focused_node`: replies with the same fields for the current focus, or empty data |
+| `RemoteScreenQuery.java`   | `screen_nodes`: density, window bounds and every focusable element in focus order |
+| `NodeActionNames.java`     | Names of the actions an element offers                                            |
+| `CommandEffectReporter.java` | Logs `clicked`, `scrolled` and `window`                                           |
 
 Not obvious from the code:
 
 - `ancestorIds` exists because Flutter puts `Semantics(identifier:)` on a separate parent node when the child has its own semantics node, as every button does. The event searches only the direct parent; `focused_node --ei ancestor_depth <n>` searches further (default 1).
 - `text` of a password field is masked with one `*` per character, `isPassword` marks the field.
 - `checked`: 0 unchecked, 1 checked, 2 partially checked, only for checkable elements (`CheckedState` in `:core`).
+- `started` is logged before a command runs, so the client can drop speech that belongs to an earlier one.
+- `performed` is the return value of `GestureController.performAction`. The simulated tap that TalkBack falls back to counts as performed even when the app ignores it, so the client also reports effects.
+- Usage hints are spoken 400 ms after the element. `Pipeline` marks them with `FeedbackItem.FLAG_USAGE_HINT`, the event carries `hint: true`.
+- `read_from_top` and `read_from_current` switch off TalkBack's first-use dialog, which would cover the screen.
+- `screen_nodes` answers in the broadcast reply, because a logcat line is limited to about 4 KB.
 - Muting sets the TTS volume to 0 and shows the speech overlay. TalkBack's own `TOGGLE_VOICE_FEEDBACK` is not used: it returns early in `SpeechControllerImpl.speak`, so nothing reaches the log.
 - An older developer TalkBack rejects newer commands with result 1. The app then asks for an update.
 - Scroll commands are named by finger direction: `scroll_up` moves the list forward.
