@@ -40,7 +40,7 @@ internal data class FocusedNodeDto(
         stateDescription = stateDescription,
         roleDescription = roleDescription,
         hint = hint,
-        bounds = nodeBounds(),
+        bounds = bounds.toNodeBounds(),
         isClickable = clickable,
         isPassword = isPassword,
         isHeading = heading,
@@ -53,7 +53,7 @@ internal data class FocusedNodeDto(
         hasClickableAncestor = clickableAncestor,
         actions = actions,
     )
-
-    private fun nodeBounds(): NodeBounds? =
-        if (bounds.size == 4) NodeBounds(bounds[0], bounds[1], bounds[2], bounds[3]) else null
 }
+
+internal fun List<Int>.toNodeBounds(): NodeBounds? =
+    if (size == 4) NodeBounds(this[0], this[1], this[2], this[3]) else null

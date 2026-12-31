@@ -6,6 +6,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.map
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.LoggedEvent
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScreenSnapshot
 
 class TalkbackRemote(private val shell: ShellExecutor) {
     companion object {
@@ -15,9 +16,13 @@ class TalkbackRemote(private val shell: ShellExecutor) {
         private const val UNMUTE_SPEECH = "unmute_speech"
         const val SPEECH_STATE = "speech_state"
         const val FOCUSED_NODE = "focused_node"
+        private const val SCREEN_NODES = "screen_nodes"
         private const val PERFORMED_REPLY = "performed=true"
         private const val NOT_PERFORMED_REPLY = "performed=false"
         private const val EVENTS_CLEARED_MARKER = "__talkback_events_cleared__"
+        private const val UNKNOWN_COMMAND_REPLY = "unknown command"
+        private const val OUTDATED_MESSAGE = "Update the developer TalkBack to read the whole screen."
+        private const val NO_SCREEN_MESSAGE = "TalkBack sees no active window."
         private const val ANCESTOR_DEPTH_EXTRA = "ancestor_depth"
         private const val SPEECH_MUTED_REPLY = "muted=true"
         private const val RESULT_OK = -1
@@ -44,6 +49,14 @@ class TalkbackRemote(private val shell: ShellExecutor) {
 
     suspend fun focusedNode(ancestorDepth: Int): Outcome<FocusedNode?> =
         broadcast(FOCUSED_NODE, "--ei $ANCESTOR_DEPTH_EXTRA $ancestorDepth").map(RemoteEventParser::parseNode)
+
+    suspend fun screen(): Outcome<ScreenSnapshot> =
+        when (val reply = broadcast(SCREEN_NODES)) {
+            is Outcome.Success ->
+                RemoteEventParser.parseScreen(reply.value)?.let { Outcome.Success(it) } ?: Outcome.Failure(NO_SCREEN_MESSAGE)
+            is Outcome.Failure ->
+                if (reply.message.startsWith(UNKNOWN_COMMAND_REPLY)) Outcome.Failure(OUTDATED_MESSAGE) else reply
+        }
 
     suspend fun events(): List<LoggedEvent> =
         RemoteEventParser.parseLog(

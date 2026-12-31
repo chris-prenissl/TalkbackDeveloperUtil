@@ -242,6 +242,7 @@ Put this in a `.mcp.json` in the project root:
 | `list_devices`             | Lists adb devices and emulators with state and model                                                                              |
 | `talkback_command`         | Performs one command from the table below and returns what TalkBack speaks and the focused element. Optional: `serial`, `wait_ms` |
 | `talkback_focused_element` | Describes the element that has focus now. Optional: `serial`, `ancestor_depth` (how far up to search for ids, default 1)          |
+| `talkback_screen`          | Lists every focusable element in focus order and marks missing labels, small targets and duplicates. Optional: `serial`           |
 | `talkback_events`          | Reads buffered speech, hints, focus, commands and effects with their time. Optional: `serial`, `types`, `limit`, `clear`          |
 
 `talkback_command` accepts these commands:
@@ -278,7 +279,7 @@ Put this in a `.mcp.json` in the project root:
 
 | Skill                     | What it does                                                                                                                                                  |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `talkback-remote-control` | Teaches an agent the five tools, the command names and how to handle speech timing and device checks                                                          |
+| `talkback-remote-control` | Teaches an agent the six tools, the command names and how to handle speech timing and device checks                                                          |
 | `talkback-screen-audit`   | Builds on the first one: walks a screen with `next`, collects what is spoken, reports accessibility problems and finds their source (Flutter, Compose, Views) |
 
 Install them into your project with the [skills CLI](https://github.com/vercel-labs/skills), from your project's folder:
@@ -304,7 +305,7 @@ npx skills add chris-prenissl/TalkbackDeveloperUtil
 | `:core`                | Domain and adb layer, no UI. Models, use cases, adb implementations, Koin modules.                                       |
 | `:shared`              | Compose UI and presentation (MVVM, one `onEvent` entry point) and the design system in `ui.theme`.                       |
 | `:desktopApp`          | Launcher and packaging. Bundles the developer TalkBack APK and the MCP server zip.                                       |
-| `:mcpServer`           | MCP server over stdio. Tools: `help`, `list_devices`, `talkback_command`, `talkback_focused_element`, `talkback_events`. |
+| `:mcpServer`           | MCP server over stdio. Tools: `help`, `list_devices`, `talkback_command`, `talkback_focused_element`, `talkback_screen`, `talkback_events`. |
 | `buildSrc`             | Gradle task that builds the TalkBack APK.                                                                                |
 | `skills`               | Agent skills: how to use the MCP tools, and how to audit a screen with them.                                             |
 | `third_party/talkback` | Git submodule: [TalkBack fork](https://github.com/chris-prenissl/talkback) with a remote control hook.                   |

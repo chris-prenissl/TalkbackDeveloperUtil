@@ -88,6 +88,14 @@ fun createTalkbackServer(tools: TalkbackTools): Server {
         toolAnnotations = ToolAnnotations(readOnlyHint = true),
     ) { request -> tools.focusedElement(request.arguments) }
     server.addTool(
+        name = "talkback_screen",
+        description = "List every element TalkBack can focus in the active window, in focus order, without moving focus. " +
+            "Marks possible issues: missing label, target below 48 dp, duplicate label. " +
+            "Holds only what is loaded on screen and not what TalkBack really speaks, use next for that.",
+        inputSchema = ToolSchema(properties = buildJsonObject { serialProperty() }),
+        toolAnnotations = ToolAnnotations(readOnlyHint = true),
+    ) { request -> tools.screen(request.arguments) }
+    server.addTool(
         name = "talkback_events",
         description = "Read the buffered TalkBack output with timestamps: speech, hints, focused elements, commands and effects, oldest first. " +
             "Speech carries no app name, only focus does.",

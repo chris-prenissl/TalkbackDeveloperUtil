@@ -5,15 +5,16 @@ description: Drive the TalkBack screen reader on an Android device or emulator t
 
 # Drive TalkBack from an agent
 
-The `talkback` MCP server sends TalkBack actions to a device over `adb` and returns what TalkBack speaks. It has five tools:
+The `talkback` MCP server sends TalkBack actions to a device over `adb` and returns what TalkBack speaks. It has six tools:
 
 - `help`: the server's own guide with the tools, the command names and a typical walk through a screen. Call it when unsure.
 - `list_devices`: adb devices and emulators with state and model.
 - `talkback_command`: performs one action and returns whether TalkBack performed it, the observed effects, the speech that follows and the element that received focus.
 - `talkback_focused_element`: describes the element that has focus now. `ancestor_depth` sets how many levels of parents are searched for ids, 1 by default and 50 at most.
+- `talkback_screen`: lists every element TalkBack can focus in the active window, in focus order and without moving focus. Possible issues are marked with `!`.
 - `talkback_events`: reads the buffered speech, hints, focused elements, commands and effects with their time, oldest first. `types` and `limit` narrow it down, `clear: true` hides everything read so far from later calls.
 
-`talkback_command`, `talkback_focused_element` and `talkback_events` take an optional `serial`. It can be left out when exactly one device is connected.
+Every tool except `help` and `list_devices` takes an optional `serial`. It can be left out when exactly one device is connected.
 
 ## Before you start
 
@@ -51,7 +52,7 @@ The first line says what happened, `effects:` lists what the app reported.
 | `performed, … no effect observed` | TalkBack did its part, but no click, scroll, window change, speech or focus change followed |
 | `sent`                            | The developer TalkBack on the device is too old to report results, ask for an update        |
 
-`performed` alone does not prove that the app reacted. After `activate`, look for `clicked`, `window changed` or new speech. A control may still have changed silently, so read the screen again.
+`performed` alone does not prove that the app reacted. After `activate`, look for `clicked`, `window changed` or new speech. A control may still have changed silently, so check with `talkback_screen`.
 
 Hints such as "Double-tap to activate" arrive late. They are listed under `hints:` or as `hint` in `talkback_events`, never as the answer to a command.
 

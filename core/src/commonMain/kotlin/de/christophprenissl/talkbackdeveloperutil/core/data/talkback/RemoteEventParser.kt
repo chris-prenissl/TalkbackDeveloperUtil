@@ -3,6 +3,7 @@ package de.christophprenissl.talkbackdeveloperutil.core.data.talkback
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CommandEffect
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.LoggedEvent
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScreenSnapshot
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScrollPosition
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import kotlinx.serialization.json.Json
@@ -28,6 +29,9 @@ object RemoteEventParser {
             .toList()
 
     fun parseNode(json: String): FocusedNode? = decode(json) { it.toFocusedNodeDomain() }
+
+    fun parseScreen(json: String): ScreenSnapshot? =
+        decode(json) { format.decodeFromJsonElement<ScreenSnapshotDto>(it).toDomain() }
 
     private fun <T> decode(line: String, transform: (JsonObject) -> T?): T? {
         val start = line.indexOf('{')

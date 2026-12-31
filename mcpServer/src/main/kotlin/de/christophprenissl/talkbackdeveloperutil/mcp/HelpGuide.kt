@@ -17,6 +17,7 @@ object HelpGuide {
         - list_devices: connected devices and their state.
         - talkback_command: performs one command, returns whether it was performed, the effects, the speech and the focused element.
         - talkback_focused_element: the element that has focus now. Raise ancestor_depth to get ids from further up.
+        - talkback_screen: every focusable element in focus order, without moving focus, with possible issues marked.
         - talkback_events: buffered speech, hints, focused elements, commands and effects, oldest first. Filter with types and limit.
         Pass serial when several devices are connected.
 
@@ -30,6 +31,7 @@ object HelpGuide {
         - performed, no effect observed: TalkBack did its part but the app showed no reaction. After activate, check that the control works.
         - effects: clicked, scrolled (with position when the app reports it), window changed.
         - hints such as "Double-tap to activate" come late and are kept apart from the speech.
+        - talkback_screen shows what can get focus, not what is spoken. Walk with next to hear it.
 
         Commands
         ${TalkbackCommand.entries.joinToString(", ") { it.wireName }}

@@ -9,6 +9,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CommandEffec
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.LoggedEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.NodeBounds
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScreenSnapshot
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScrollPosition
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
@@ -55,6 +56,34 @@ class TalkbackRemoteTest {
             Outcome.Success(false),
             remote("Broadcast completed: result=-1, data=\"performed=false\"").first.send(TalkbackCommand.Activate),
         )
+    }
+
+    @Test
+    fun screenIsReadFromTheBroadcastReply() = runTest {
+        val reply = """{"density":2.5,"bounds":[0,0,100,200],"canScrollForward":true,"nodes":[{"descendantText":"Card","selected":true}]}"""
+        val [remote, runner] = remote("Broadcast completed: result=-1, data=\"$reply\"")
+
+        val expected = ScreenSnapshot(
+            nodes = listOf(FocusedNode(descendantText = "Card", isSelected = true)),
+            density = 2.5f,
+            bounds = NodeBounds(0, 0, 100, 200),
+            canScrollForward = true,
+        )
+        assertEquals(Outcome.Success(expected), remote.screen())
+        assertTrue(runner.commands.single().last().endsWith("--es command screen_nodes"))
+    }
+
+    @Test
+    fun screenOfAnOlderDeveloperTalkbackAsksForAnUpdate() = runTest {
+        val outcome = remote("Broadcast completed: result=1, data=\"unknown command, available: [next]\"").first.screen()
+
+        assertIs<Outcome.Failure>(outcome)
+        assertTrue(outcome.message.startsWith("Update the developer TalkBack"))
+    }
+
+    @Test
+    fun emptyScreenReplyFails() = runTest {
+        assertIs<Outcome.Failure>(remote("Broadcast completed: result=-1, data=\"\"").first.screen())
     }
 
     @Test

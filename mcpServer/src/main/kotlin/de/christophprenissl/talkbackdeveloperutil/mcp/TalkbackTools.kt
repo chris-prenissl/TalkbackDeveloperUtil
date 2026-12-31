@@ -5,6 +5,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackComm
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEventType
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetFocusedNode
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetScreenReport
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ReadTalkbackEvents
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
@@ -23,6 +24,7 @@ class TalkbackTools(
     private val performCommand: PerformTalkbackCommand,
     private val readEvents: ReadTalkbackEvents,
     private val getFocusedNode: GetFocusedNode,
+    private val getScreenReport: GetScreenReport,
 ) {
     companion object {
         const val DEFAULT_EVENT_LIMIT = 100
@@ -63,6 +65,12 @@ class TalkbackTools(
             is Outcome.Success -> text(ResultText.of(outcome.value))
         }
     }
+
+    suspend fun screen(arguments: JsonObject?): CallToolResult =
+        when (val outcome = getScreenReport(arguments.string("serial"))) {
+            is Outcome.Failure -> failure(outcome.message)
+            is Outcome.Success -> text(ResultText.of(outcome.value))
+        }
 
     suspend fun focusedElement(arguments: JsonObject?): CallToolResult {
         val ancestorDepth = arguments.int("ancestor_depth") ?: GetFocusedNode.DEFAULT_ANCESTOR_DEPTH

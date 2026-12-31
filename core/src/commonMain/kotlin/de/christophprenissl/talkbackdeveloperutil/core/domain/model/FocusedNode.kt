@@ -25,6 +25,9 @@ data class FocusedNode(
 ) {
     val simpleClassName: String? get() = className?.substringAfterLast('.')
 
+    val label: String?
+        get() = listOf(contentDescription, text, descendantText).firstOrNull { !it.isNullOrBlank() }
+
     val attributes: List<NodeAttribute>
         get() = listOfNotNull(
             attribute("id", resourceId),
@@ -58,5 +61,8 @@ data class FocusedNode(
 data class NodeAttribute(val name: String, val value: String)
 
 data class NodeBounds(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+    val width: Int get() = right - left
+    val height: Int get() = bottom - top
+
     override fun toString(): String = "[$left,$top][$right,$bottom]"
 }

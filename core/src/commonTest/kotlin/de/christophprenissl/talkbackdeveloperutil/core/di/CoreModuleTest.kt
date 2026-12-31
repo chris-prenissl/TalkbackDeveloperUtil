@@ -12,6 +12,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ConnectDev
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetFocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetMcpServerStatus
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetScreenReport
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetTalkbackStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallDeveloperTalkback
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallMcpServer
@@ -69,6 +70,7 @@ class CoreModuleTest {
         koin.get<InstallDeveloperTalkback>()
         koin.get<GetFocusedNode>()
         koin.get<ReadTalkbackEvents>()
+        koin.get<GetScreenReport>()
         koin.get<ObserveSettings>()
         koin.get<GetMcpServerStatus>()
         koin.get<InstallMcpServer>()
