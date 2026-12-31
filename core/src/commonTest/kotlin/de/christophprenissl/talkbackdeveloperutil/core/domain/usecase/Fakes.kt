@@ -5,6 +5,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Device
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.LoggedEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScreenSnapshot
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Screenshot
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackStatus
@@ -37,6 +38,7 @@ class FakeTalkbackRepository(private val scope: CoroutineScope) : TalkbackReposi
     var eventsAfterSend: List<TalkbackEvent> = emptyList()
     var events: List<LoggedEvent> = emptyList()
     var screenOutcome: Outcome<ScreenSnapshot> = Outcome.Success(ScreenSnapshot(emptyList(), density = 1f))
+    var screenshotOutcome: Outcome<Screenshot> = Outcome.Success(Screenshot("cG5n"))
     var status = TalkbackStatus(developerTalkbackInstalled = true, developerTalkbackEnabled = false, stockEnabled = true)
 
     override suspend fun connect(serial: String): Outcome<Unit> {
@@ -69,6 +71,11 @@ class FakeTalkbackRepository(private val scope: CoroutineScope) : TalkbackReposi
     override suspend fun screen(serial: String): Outcome<ScreenSnapshot> {
         calls += "screen $serial"
         return screenOutcome
+    }
+
+    override suspend fun screenshot(serial: String): Outcome<Screenshot> {
+        calls += "screenshot $serial"
+        return screenshotOutcome
     }
 
     override suspend fun events(serial: String): List<LoggedEvent> = events

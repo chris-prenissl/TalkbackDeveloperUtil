@@ -96,6 +96,12 @@ fun createTalkbackServer(tools: TalkbackTools): Server {
         toolAnnotations = ToolAnnotations(readOnlyHint = true),
     ) { request -> tools.screen(request.arguments) }
     server.addTool(
+        name = "talkback_screenshot",
+        description = "Take a screenshot of the device, to compare the visual layout with the focus order and labels.",
+        inputSchema = ToolSchema(properties = buildJsonObject { serialProperty() }),
+        toolAnnotations = ToolAnnotations(readOnlyHint = true),
+    ) { request -> tools.screenshot(request.arguments) }
+    server.addTool(
         name = "talkback_events",
         description = "Read the buffered TalkBack output with timestamps: speech, hints, focused elements, commands and effects, oldest first. " +
             "Speech carries no app name, only focus does.",

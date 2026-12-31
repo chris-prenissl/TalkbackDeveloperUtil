@@ -10,6 +10,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.LoggedEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.NodeBounds
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScreenSnapshot
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Screenshot
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScrollPosition
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
@@ -84,6 +85,12 @@ class TalkbackRemoteTest {
     @Test
     fun emptyScreenReplyFails() = runTest {
         assertIs<Outcome.Failure>(remote("Broadcast completed: result=-1, data=\"\"").first.screen())
+    }
+
+    @Test
+    fun screenshotReturnsTheEncodedImage() = runTest {
+        assertEquals(Outcome.Success(Screenshot("cG5n")), remote("cG5n\n").first.screenshot())
+        assertIs<Outcome.Failure>(remote("").first.screenshot())
     }
 
     @Test

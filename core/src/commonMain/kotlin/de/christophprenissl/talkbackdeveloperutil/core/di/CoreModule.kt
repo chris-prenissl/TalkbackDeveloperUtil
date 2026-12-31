@@ -20,6 +20,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ReadTalkba
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ResolveDevice
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetDeveloperTalkbackEnabled
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.SetSpeechMuted
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.TakeScreenshot
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UninstallDeveloperTalkback
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.UpdateSettings
 import org.koin.core.module.Module
@@ -46,6 +47,7 @@ fun coreModule(adbPath: String = "adb"): Module = module {
     factory { GetFocusedNode(get(), get()) }
     factory { ReadTalkbackEvents(get(), get()) }
     factory { GetScreenReport(get(), get()) }
+    factory { TakeScreenshot(get(), get()) }
     factory { GetMcpServerStatus(get()) }
     factory { InstallMcpServer(get()) }
 }

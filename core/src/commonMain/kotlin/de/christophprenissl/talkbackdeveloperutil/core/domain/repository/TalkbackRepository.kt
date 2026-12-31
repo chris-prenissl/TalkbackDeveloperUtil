@@ -4,6 +4,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.LoggedEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScreenSnapshot
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Screenshot
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackStatus
@@ -19,6 +20,8 @@ interface TalkbackRepository {
     suspend fun focusedNode(serial: String, ancestorDepth: Int): Outcome<FocusedNode?>
 
     suspend fun screen(serial: String): Outcome<ScreenSnapshot>
+
+    suspend fun screenshot(serial: String): Outcome<Screenshot>
 
     suspend fun events(serial: String): List<LoggedEvent>
 

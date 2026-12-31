@@ -8,7 +8,9 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetFocused
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetScreenReport
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ReadTalkbackEvents
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.TakeScreenshot
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
+import io.modelcontextprotocol.kotlin.sdk.types.ImageContent
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.json.JsonArray
@@ -25,9 +27,11 @@ class TalkbackTools(
     private val readEvents: ReadTalkbackEvents,
     private val getFocusedNode: GetFocusedNode,
     private val getScreenReport: GetScreenReport,
+    private val takeScreenshot: TakeScreenshot,
 ) {
     companion object {
         const val DEFAULT_EVENT_LIMIT = 100
+        private const val PNG_MIME_TYPE = "image/png"
     }
 
     suspend fun listDevices(): CallToolResult {
@@ -70,6 +74,13 @@ class TalkbackTools(
         when (val outcome = getScreenReport(arguments.string("serial"))) {
             is Outcome.Failure -> failure(outcome.message)
             is Outcome.Success -> text(ResultText.of(outcome.value))
+        }
+
+    suspend fun screenshot(arguments: JsonObject?): CallToolResult =
+        when (val outcome = takeScreenshot(arguments.string("serial"))) {
+            is Outcome.Failure -> failure(outcome.message)
+            is Outcome.Success ->
+                CallToolResult(content = listOf(ImageContent(data = outcome.value.pngBase64, mimeType = PNG_MIME_TYPE)))
         }
 
     suspend fun focusedElement(arguments: JsonObject?): CallToolResult {

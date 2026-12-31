@@ -5,6 +5,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.LoggedEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScreenSnapshot
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Screenshot
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackStatus
@@ -47,6 +48,8 @@ class AdbTalkbackRepository(
     }
 
     override suspend fun screen(serial: String): Outcome<ScreenSnapshot> = devices.of(serial).remote.screen()
+
+    override suspend fun screenshot(serial: String): Outcome<Screenshot> = devices.of(serial).remote.screenshot()
 
     override suspend fun events(serial: String): List<LoggedEvent> = devices.of(serial).remote.events()
 

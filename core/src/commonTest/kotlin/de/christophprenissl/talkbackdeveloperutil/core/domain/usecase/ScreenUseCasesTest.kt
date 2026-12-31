@@ -6,6 +6,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScreenIssue
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScreenReport
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScreenSnapshot
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Screenshot
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,5 +31,13 @@ class ScreenUseCasesTest {
         talkback.screenOutcome = Outcome.Failure("no window")
 
         assertEquals(Outcome.Failure("no window"), GetScreenReport(resolveDevice, talkback)())
+    }
+
+    @Test
+    fun screenshotComesFromTheResolvedDevice() = runTest {
+        val talkback = FakeTalkbackRepository(backgroundScope)
+
+        assertEquals(Outcome.Success(Screenshot("cG5n")), TakeScreenshot(resolveDevice, talkback)())
+        assertEquals(listOf("screenshot emu"), talkback.calls)
     }
 }

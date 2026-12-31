@@ -18,6 +18,7 @@ object HelpGuide {
         - talkback_command: performs one command, returns whether it was performed, the effects, the speech and the focused element.
         - talkback_focused_element: the element that has focus now. Raise ancestor_depth to get ids from further up.
         - talkback_screen: every focusable element in focus order, without moving focus, with possible issues marked.
+        - talkback_screenshot: picture of the device, to compare with the focus order.
         - talkback_events: buffered speech, hints, focused elements, commands and effects, oldest first. Filter with types and limit.
         Pass serial when several devices are connected.
 

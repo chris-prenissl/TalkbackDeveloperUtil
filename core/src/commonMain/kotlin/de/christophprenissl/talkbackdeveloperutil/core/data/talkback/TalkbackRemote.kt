@@ -7,6 +7,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.LoggedEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScreenSnapshot
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Screenshot
 
 class TalkbackRemote(private val shell: ShellExecutor) {
     companion object {
@@ -20,9 +21,11 @@ class TalkbackRemote(private val shell: ShellExecutor) {
         private const val PERFORMED_REPLY = "performed=true"
         private const val NOT_PERFORMED_REPLY = "performed=false"
         private const val EVENTS_CLEARED_MARKER = "__talkback_events_cleared__"
+        private const val SCREENSHOT_TIMEOUT_MILLIS = 30_000L
         private const val UNKNOWN_COMMAND_REPLY = "unknown command"
         private const val OUTDATED_MESSAGE = "Update the developer TalkBack to read the whole screen."
         private const val NO_SCREEN_MESSAGE = "TalkBack sees no active window."
+        private const val NO_SCREENSHOT_MESSAGE = "The device returned no screenshot."
         private const val ANCESTOR_DEPTH_EXTRA = "ancestor_depth"
         private const val SPEECH_MUTED_REPLY = "muted=true"
         private const val RESULT_OK = -1
@@ -57,6 +60,13 @@ class TalkbackRemote(private val shell: ShellExecutor) {
             is Outcome.Failure ->
                 if (reply.message.startsWith(UNKNOWN_COMMAND_REPLY)) Outcome.Failure(OUTDATED_MESSAGE) else reply
         }
+
+    suspend fun screenshot(): Outcome<Screenshot> {
+        val result = shell.shell("screencap -p | base64 -w 0", SCREENSHOT_TIMEOUT_MILLIS)
+        val encoded = result.stdout.trim()
+        return if (result.isSuccess && encoded.isNotEmpty()) Outcome.Success(Screenshot(encoded))
+        else Outcome.Failure(result.stderr.ifBlank { NO_SCREENSHOT_MESSAGE }.trim())
+    }
 
     suspend fun events(): List<LoggedEvent> =
         RemoteEventParser.parseLog(
