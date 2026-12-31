@@ -18,6 +18,7 @@ class FakeAdbDevice : ProcessStreamer {
     val shellCommands = mutableListOf<String>()
     var speechAfterBroadcast: List<String> = emptyList()
     var answersShell: Boolean = true
+    var missedReadyMarkers = 0
 
     override fun start(command: List<String>): RunningProcess =
         if (command.contains("logcat")) ChannelProcess(logcatLines) else ShellProcess()
@@ -26,7 +27,8 @@ class FakeAdbDevice : ProcessStreamer {
 
     private fun answer(command: String): List<String> = when {
         command.startsWith("log -p i -t TalkbackRemote") -> {
-            logcatLines.trySend("I/TalkbackRemote(1): $STREAM_READY_MARKER")
+            if (missedReadyMarkers > 0) missedReadyMarkers--
+            else logcatLines.trySend("I/TalkbackRemote(1): $STREAM_READY_MARKER")
             emptyList()
         }
         command.startsWith("cmd activity broadcast") -> {

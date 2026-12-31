@@ -6,14 +6,15 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEven
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharedFlow
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.milliseconds
 
 class TalkbackConnection private constructor(
     private val session: AdbShellSession,
     private val stream: TalkbackEventStream,
 ) {
     companion object {
-        private val READY_TIMEOUT: Duration = 3.seconds
+        private val READY_CHECK_INTERVAL: Duration = 500.milliseconds
+        private const val READY_CHECKS = 6
 
         suspend fun open(
             streamer: ProcessStreamer,
@@ -24,8 +25,10 @@ class TalkbackConnection private constructor(
             val session = AdbShellSession(streamer, adbPath, serial, scope)
             val stream = TalkbackEventStream(streamer, adbPath, serial, scope)
             val connection = TalkbackConnection(session, stream)
-            session.shell("log -p i -t ${TalkbackRemote.LOG_TAG} ${TalkbackEventStream.READY_MARKER}")
-            if (stream.awaitReady(READY_TIMEOUT)) return connection
+            repeat(READY_CHECKS) {
+                session.shell("log -p i -t ${TalkbackRemote.LOG_TAG} ${TalkbackEventStream.READY_MARKER}")
+                if (stream.awaitReady(READY_CHECK_INTERVAL)) return connection
+            }
             connection.close()
             return null
         }

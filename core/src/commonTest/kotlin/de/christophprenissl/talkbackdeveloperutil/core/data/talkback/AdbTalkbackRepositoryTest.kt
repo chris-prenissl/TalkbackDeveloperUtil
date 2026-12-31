@@ -48,6 +48,14 @@ class AdbTalkbackRepositoryTest {
     }
 
     @Test
+    fun connectsWhenTheLogStreamMissesTheFirstMarker() = runTest {
+        device.missedReadyMarkers = 2
+
+        assertEquals(Outcome.Success(Unit), repository().connect("emu"))
+        assertEquals(3, device.shellCommands.count { it.startsWith("log -p i") })
+    }
+
+    @Test
     fun muteGoesThroughTheOpenShell() = runTest {
         val repository = repository()
 
