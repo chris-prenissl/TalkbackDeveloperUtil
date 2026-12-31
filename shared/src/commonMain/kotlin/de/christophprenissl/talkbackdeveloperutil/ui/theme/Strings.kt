@@ -20,7 +20,7 @@ object Strings {
         const val TITLE = "Developer TalkBack"
         const val UNINSTALL = "Uninstall"
         const val DEBUG_ONLY_WARNING =
-            "For debugging only. This is a debuggable build signed"
+            "For debugging only! This build is signed with an unprotected key."
 
         fun installSource(source: String) = "Install source: $source"
     }
