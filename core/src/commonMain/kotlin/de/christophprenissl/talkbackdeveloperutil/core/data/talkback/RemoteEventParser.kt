@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 object RemoteEventParser {
     private val format = Json { ignoreUnknownKeys = true }
+    private val QUERY_NAMES = setOf(TalkbackRemote.SPEECH_STATE, TalkbackRemote.FOCUSED_NODE)
 
     fun parseLogcat(output: String): List<TalkbackEvent> =
         output.lineSequence()
@@ -37,7 +38,8 @@ object RemoteEventParser {
             "speech" -> content("text")?.let { TalkbackEvent.Speech(it, isHint = boolean("hint") == true) }
             "focus" -> TalkbackEvent.Focus(toFocusedNodeDomain())
             "started" -> content("name")?.let(TalkbackEvent::CommandStarted)
-            "command" -> content("name")?.let { TalkbackEvent.CommandHandled(it, boolean("performed")) }
+            "command" -> content("name")?.takeUnless { it in QUERY_NAMES }
+                ?.let { TalkbackEvent.CommandHandled(it, boolean("performed")) }
             "rejected" -> content("name")?.let(TalkbackEvent::CommandRejected)
             "clicked" -> TalkbackEvent.EffectObserved(CommandEffect.Clicked)
             "scrolled" -> TalkbackEvent.EffectObserved(CommandEffect.Scrolled(scrollPosition()))

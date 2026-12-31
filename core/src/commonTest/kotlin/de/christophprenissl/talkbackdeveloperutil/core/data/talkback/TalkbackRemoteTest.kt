@@ -143,10 +143,12 @@ class TalkbackRemoteTest {
     }
 
     @Test
-    fun parsesHintsResultsAndEffects() {
+    fun parsesHintsResultsAndEffectsAndSkipsQueries() {
         val logcat = """
             {"event":"started","name":"activate"}
             {"event":"command","name":"activate","performed":false}
+            {"event":"command","name":"speech_state"}
+            {"event":"command","name":"focused_node"}
             {"event":"speech","text":"Double-tap to activate","hint":true}
             {"event":"clicked"}
             {"event":"scrolled"}
