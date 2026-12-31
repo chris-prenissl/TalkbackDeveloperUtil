@@ -29,17 +29,11 @@ compose.desktop {
         jvmArgs("--enable-native-access=ALL-UNNAMED")
 
         nativeDistributions {
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+            targetFormats(TargetFormat.Dmg)
             packageName = appName
             packageVersion = providers.gradleProperty("appVersion").getOrElse("1.0.0")
             modules("java.prefs", "jdk.unsupported")
 
-            windows {
-                iconFile.set(iconsDirectory.file("icon.ico"))
-            }
-            linux {
-                iconFile.set(layout.projectDirectory.file("src/main/composeResources/drawable/app_icon.png"))
-            }
             macOS {
                 iconFile.set(iconsDirectory.file("icon.icns"))
                 bundleID = bundleId
