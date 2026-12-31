@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.FileDownload
@@ -26,7 +27,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
+import de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol.FocusedNodeItem
 import de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol.SpokenItem
 import de.christophprenissl.talkbackdeveloperutil.ui.theme.Dimens
 import de.christophprenissl.talkbackdeveloperutil.ui.theme.Strings
@@ -101,7 +104,18 @@ private fun SpokenItemCard(entry: SpokenItem, latest: Boolean) {
                 } else {
                     entry.lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 }
+                entry.focusedNode?.let { FocusedNodeDetails(it) }
             }
+        }
+    }
+}
+
+@Composable
+private fun FocusedNodeDetails(node: FocusedNodeItem) {
+    SelectionContainer {
+        Column(verticalArrangement = Arrangement.spacedBy(Dimens.TextSpacing)) {
+            Text(node.title, style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace)
+            HelperText(node.details, fontFamily = FontFamily.Monospace)
         }
     }
 }

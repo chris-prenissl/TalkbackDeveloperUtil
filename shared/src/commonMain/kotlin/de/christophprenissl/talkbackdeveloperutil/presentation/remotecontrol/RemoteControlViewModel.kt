@@ -3,6 +3,7 @@ package de.christophprenissl.talkbackdeveloperutil.presentation.remotecontrol
 import androidx.lifecycle.ViewModel
 import de.christophprenissl.talkbackdeveloperutil.core.domain.FailureKind
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CommandResult
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Device
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ConnectDevice
@@ -112,7 +113,7 @@ class RemoteControlViewModel(
         val serial = modelState.selectedSerial ?: return
         scope.launch {
             when (val outcome = performCommand(command, serial)) {
-                is Outcome.Success -> recordSpeech(command, outcome.value)
+                is Outcome.Success -> recordResult(command, outcome.value)
                 is Outcome.Failure -> showMessage(outcome.message)
             }
         }
@@ -235,8 +236,8 @@ class RemoteControlViewModel(
         return ready.firstOrNull { it.serial == current }?.serial ?: ready.firstOrNull()?.serial
     }
 
-    private fun recordSpeech(command: TalkbackCommand, lines: List<String>) {
-        val entry = SpokenItem(nextEntryId++, clock.now(), command, lines)
+    private fun recordResult(command: TalkbackCommand, result: CommandResult) {
+        val entry = SpokenItem(nextEntryId++, clock.now(), command, result.spoken, result.focusedNode?.toItem())
         update { copy(history = (listOf(entry) + history).take(HISTORY_LIMIT)) }
     }
 

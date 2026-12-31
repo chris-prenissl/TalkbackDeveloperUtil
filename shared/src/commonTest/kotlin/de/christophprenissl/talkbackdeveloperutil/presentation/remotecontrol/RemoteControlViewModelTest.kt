@@ -4,6 +4,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.FailureKind
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.AppSettings
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Device
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.McpServerStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
@@ -91,12 +92,13 @@ private class FakeDevices(var devices: List<Device>) : DeviceRepository {
 }
 
 private class FakeTalkback : TalkbackRepository {
-    private val speechFlow = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    private val eventFlow = MutableSharedFlow<TalkbackEvent>(extraBufferCapacity = 16)
 
     val calls = mutableListOf<String>()
     var sendOutcome: Outcome<Unit> = Outcome.Success(Unit)
     var muteOutcome: Outcome<Unit> = Outcome.Success(Unit)
     var signedWithAnotherKey = false
+    var focusedNode: FocusedNode? = null
     var status = TalkbackStatus(developerTalkbackInstalled = true, developerTalkbackEnabled = false, stockEnabled = true)
 
     override suspend fun connect(serial: String): Outcome<Unit> {
@@ -106,11 +108,17 @@ private class FakeTalkback : TalkbackRepository {
 
     override suspend fun send(serial: String, command: TalkbackCommand): Outcome<Unit> {
         calls += "send ${command.wireName}"
-        if (sendOutcome is Outcome.Success) speechFlow.emit("Wi-Fi")
+        if (sendOutcome is Outcome.Success) {
+            focusedNode?.let { eventFlow.emit(TalkbackEvent.Focus(it)) }
+            eventFlow.emit(TalkbackEvent.Speech("Wi-Fi"))
+        }
         return sendOutcome
     }
 
-    override fun speech(serial: String): Flow<String> = speechFlow
+    override fun liveEvents(serial: String): Flow<TalkbackEvent> = eventFlow
+
+    override suspend fun focusedNode(serial: String, ancestorDepth: Int): Outcome<FocusedNode?> =
+        Outcome.Success(focusedNode)
 
     override suspend fun events(serial: String): List<TalkbackEvent> = emptyList()
 
@@ -229,6 +237,21 @@ class RemoteControlViewModelTest {
         assertEquals(TalkbackCommand.Next, entry.command)
         assertEquals(listOf("Wi-Fi"), entry.lines)
         assertFalse(viewModel.current.isBusy)
+    }
+
+    @Test
+    fun commandRecordsTheFocusedNodeInHistoryAndExport() = runTest {
+        talkback.focusedNode = FocusedNode(className = "android.widget.Button", ancestorIds = listOf("wifi_toggle"))
+        val viewModel = createViewModel()
+
+        viewModel.onEvent(RemoteControlEvent.CommandClicked(TalkbackCommand.Next))
+        advanceTimeBy(SPEECH_SETTLE_TIME)
+        runCurrent()
+        viewModel.onEvent(RemoteControlEvent.ExportLogClicked)
+        runCurrent()
+
+        assertEquals("Button · wifi_toggle", viewModel.current.history.single().focusedNode?.title)
+        assertTrue(exporter.exports.single().second.contains("| Wi-Fi | Button · wifi_toggle |"))
     }
 
     @Test

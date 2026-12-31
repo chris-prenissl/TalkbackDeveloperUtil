@@ -51,7 +51,15 @@ data class McpSetupItem(
     val clients: List<McpClientItem> = emptyList(),
 )
 
-data class SpokenItem(val id: Long, val at: Instant, val command: TalkbackCommand, val lines: List<String>)
+data class FocusedNodeItem(val title: String, val details: String)
+
+data class SpokenItem(
+    val id: Long,
+    val at: Instant,
+    val command: TalkbackCommand,
+    val lines: List<String>,
+    val focusedNode: FocusedNodeItem? = null,
+)
 
 data class RemoteControlViewState(
     val devices: List<DeviceItem> = emptyList(),
