@@ -94,7 +94,11 @@ No desktop app needed. You install the developer TalkBack on the device yourself
    unzip talkback-mcp-<version>.zip -d ~/.talkback-developer-util/mcp
    ```
 
-4. Register the server with your coding agent. Open the one you use:
+4. Register the server with your coding agent.
+
+   **Server does not connect?** Run `talkback-mcp/bin/talkback-mcp` in a terminal to see the reason. `UnsupportedClassVersionError` means Java is too old. talkback-mcp requires JAVA 21
+
+   Open the one you use:
 
 <details>
 <summary><b>Claude Code</b></summary>
