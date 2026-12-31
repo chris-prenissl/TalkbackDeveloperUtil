@@ -8,12 +8,12 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEven
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.DeviceRepository
 import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.TalkbackRepository
+import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
-import kotlin.time.Duration
 
 class FakeDeviceRepository(var devices: List<Device>) : DeviceRepository {
     var lookups = 0

@@ -11,9 +11,9 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.repository.Talkbac
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ConnectDevice
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetFocusedNode
+import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetMcpServerStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetTalkbackStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallDeveloperTalkback
-import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetMcpServerStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.InstallMcpServer
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ObserveSettings
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
@@ -26,11 +26,11 @@ import de.christophprenissl.talkbackdeveloperutil.core.testing.FakeAdbDevice
 import de.christophprenissl.talkbackdeveloperutil.core.testing.FakeDeveloperApkSource
 import de.christophprenissl.talkbackdeveloperutil.core.testing.FakeMcpServerInstaller
 import de.christophprenissl.talkbackdeveloperutil.core.testing.FakeSettingsRepository
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 private class ListedDevicesRunner : ProcessRunner {
     val commands = mutableListOf<List<String>>()
