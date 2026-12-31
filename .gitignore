@@ -26,5 +26,9 @@ hs_err_pid*
 replay_pid*
 
 # Local agent skill folders: third-party skills restored from skills-lock.json, plus links to skills/
-.agents/
+# Only this repository's internal skills are tracked
+.agents/skills/*
+!.agents/skills/talkback-fork/
+!.agents/skills/release-macos/
+!.agents/skills/maintain-agent-skills/
 .claude/skills/

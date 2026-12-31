@@ -43,12 +43,12 @@
       "sourceType": "github"
     },
     "talkback-remote-control": {
-      "computedHash": "61cdeca5a02339268d88f379ab0e83b2732cbaf1e0d0c38a291d117cbd1b461d",
+      "computedHash": "52067bfc85dafe30f4cdd1d0aae9a8f0a5aec8b8fe15ee95f91c5872467d86f8",
       "source": "./skills/talkback-remote-control",
       "sourceType": "local"
     },
     "talkback-screen-audit": {
-      "computedHash": "b5712355889829e3680177b3c2447ba05c5d965107ac0b9dc9ca8d29b9654e56",
+      "computedHash": "b548156f03852d047a05d100ca5a5779ae9037573192ac97ab4090c5b8fbfcfd",
       "source": "./skills/talkback-screen-audit",
       "sourceType": "local"
     }

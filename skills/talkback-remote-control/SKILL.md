@@ -5,14 +5,15 @@ description: Drive the TalkBack screen reader on an Android device or emulator t
 
 # Drive TalkBack from an agent
 
-The `talkback` MCP server sends TalkBack actions to a device over `adb` and returns what TalkBack speaks. It has four tools:
+The `talkback` MCP server sends TalkBack actions to a device over `adb` and returns what TalkBack speaks. It has five tools:
 
 - `help`: the server's own guide with the tools, the command names and a typical walk through a screen. Call it when unsure.
 - `list_devices`: adb devices and emulators with state and model.
-- `talkback_command`: performs one action and returns the speech that follows.
-- `talkback_events`: reads the buffered speech and handled commands, oldest first. Pass `clear: true` to empty the buffer.
+- `talkback_command`: performs one action and returns the speech that follows and the element that received focus.
+- `talkback_focused_element`: describes the element that has focus now. `ancestor_depth` sets how many levels of parents are searched for ids, 1 by default and 50 at most.
+- `talkback_events`: reads the buffered speech, focused elements and handled commands, oldest first. Pass `clear: true` to empty the buffer.
 
-`talkback_command` and `talkback_events` take an optional `serial`. It can be left out when exactly one device is connected.
+`talkback_command`, `talkback_focused_element` and `talkback_events` take an optional `serial`. It can be left out when exactly one device is connected.
 
 ## Before you start
 
@@ -38,6 +39,21 @@ Pass these names as `command` to `talkback_command`.
 Scroll commands are named by finger direction: `scroll_up` moves a list forward, `scroll_down` moves it back toward the top. Use `page_forward` and `page_back` when direction would be ambiguous.
 
 `wait_ms` is the longest time to wait for speech after the command, 3000 by default. The call returns earlier once speech has settled. Raise it for slow screens.
+
+## The focused element
+
+When a command moves focus, the result ends with a line like this:
+
+```
+focused: Button ancestorIds="checkout_pay" contentDescription="Pay now" clickable="true" heading="false" enabled="true" bounds="[542,340][898,508]" package="com.example.shop"
+```
+
+- The first word is the Android class. `id` is the element's own resource id, `ancestorIds` holds the id of its direct parent. `talkback_focused_element` with a higher `ancestor_depth` searches further up and lists the ids nearest first.
+- `text`, `contentDescription`, `stateDescription`, `roleDescription`, `hint` and `checked` appear only when the app provides them. `checked` is `true`, `false` or `partial`. `\n` inside a value is a line break.
+- `bounds` are screen pixels, left, top, right, bottom.
+- No `focused:` line means that focus did not move, or that the developer TalkBack on the device is too old and needs an update.
+
+To find the code behind an element, use the `talkback-screen-audit` skill ("Find the source").
 
 ## Auditing a screen
 

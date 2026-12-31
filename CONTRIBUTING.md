@@ -13,7 +13,7 @@ See the **Build** section of the [README](README.md). In short: clone with submo
 - `:desktopApp`: window and packaging only.
 - `:mcpServer`: the MCP server over stdio.
 
-`CLAUDE.md` describes the architecture in detail.
+`CLAUDE.md` maps each topic to the file to start with.
 
 ## Code style
 
@@ -36,7 +36,7 @@ Fix every compiler and IDE warning. Check that new files are not git-ignored (`g
 
 ## The TalkBack fork
 
-`third_party/talkback` is a submodule of [chris-prenissl/talkback](https://github.com/chris-prenissl/talkback). Changes to TalkBack itself go to the fork's `main` branch, not into this repository. Open the pull request there, then bump the submodule pointer here.
+`third_party/talkback` is a submodule of [chris-prenissl/talkback](https://github.com/chris-prenissl/talkback). Changes to TalkBack itself go to the fork's `main` branch, not into this repository. Open the pull request there, then bump the submodule pointer here. Details: [TalkBack fork guide](.agents/skills/talkback-fork/SKILL.md).
 
 ## Reporting problems
 

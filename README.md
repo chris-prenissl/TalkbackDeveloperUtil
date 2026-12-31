@@ -307,11 +307,11 @@ npx skills add chris-prenissl/TalkbackDeveloperUtil
 
 How the pieces connect: the app talks to TalkBack through `adb` (commands as broadcasts, speech read from logcat). The TalkBack APK is built from the submodule and the MCP server is zipped, and both are bundled into the desktop app, which installs them on demand.
 
-`CLAUDE.md` has the detailed architecture, conventions and the TalkBack fork workflow.
+`CLAUDE.md` maps the code and holds the conventions. The [TalkBack fork workflow](.agents/skills/talkback-fork/SKILL.md) has its own guide.
 
 ### Release
 
-Owner only for now: GitHub, Actions, **Release macOS**, Run workflow. Pick `patch`, `minor` or `major`; tick **dry run** to build without publishing. The DMG is Apple Silicon only. Signing setup: `CLAUDE.md`, "Release signing".
+Owner only for now: GitHub, Actions, **Release macOS**, Run workflow. Pick `patch`, `minor` or `major`; tick **dry run** to build without publishing. The DMG is Apple Silicon only. Signing setup: [release guide](.agents/skills/release-macos/SKILL.md).
 
 ## Contributing and security
 

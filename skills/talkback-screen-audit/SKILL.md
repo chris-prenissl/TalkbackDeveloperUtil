@@ -12,21 +12,33 @@ This skill builds on `talkback-remote-control`. Read that skill first for the `t
 1. Do the checks from `talkback-remote-control` ("Before you start"): a ready device and a working developer TalkBack. If a command fails because nobody receives it, stop and tell the user.
 2. Send `first_in_screen` to start at the top.
 3. Send `next` repeatedly. After each call read the returned speech. Stop when the first element is spoken again or `last_in_screen` is reached.
-4. Collect the sequence of spoken texts. This is what a screen reader user hears, in order.
+4. Collect the sequence of spoken texts with the `focused:` line of each. The texts are what a screen reader user hears, in order.
 5. Use `activate` to follow a control, read the new screen the same way, then `back`.
 
 ## What to look for
 
 - An element with no speech, or speech that only repeats its type, such as "button" without a name.
 - A name that does not describe the action, or that is repeated for different elements.
+- A clickable element (`clickable="true"`) without `text`, `contentDescription` or `hint`, unless its speech names it from its children.
+- A visual heading with `heading="false"`. In Flutter, `Semantics(headingLevel: ...)` makes a heading on Android, `header: true` alone does not.
 - A missing role or state, such as a toggle that does not say whether it is on.
 - An illogical order compared with the visual layout.
 - Focus that gets stuck, skips content or leaves the screen unexpectedly.
 - Content that is only reachable after scrolling and never announced.
 
+## Find the source
+
+Do this when the app's source is in the workspace. Use the `focused:` line of the finding and stop at the first step that gives one clear match.
+
+1. Check that `package` belongs to the app in the workspace. System dialogs and other apps have no source here.
+2. Search for `id`, then for the id in `ancestorIds`. If neither leads to the source, call `talkback_focused_element` with a higher `ancestor_depth`, such as 10, while the element still has focus and search for each of its `ancestorIds`, nearest first. An ancestor id marks a region: the element is inside that widget, not necessarily the widget itself.
+3. Search for the label from `contentDescription`, `text` or `hint`. If it is not in the code, search the localization files, then search for the key you find there.
+4. Without id and label, locate the screen by the labels of the elements before and after it in the walk, and read its layout code in that order.
+5. Read the code before you report it. If several places match, list them as candidates instead of picking one.
+
 ## Report
 
-Report findings with the exact spoken text, the command sequence that produced it and what you expected instead. Group them by screen, and say which screens and flows you walked so the user knows what was not covered.
+Report findings with the source location (`file:line`) when you found it, the exact spoken text, the command sequence that produced it and what you expected instead. Group them by screen, and say which screens and flows you walked so the user knows what was not covered.
 
 ## References
 
@@ -34,6 +46,7 @@ Use these to judge whether what you heard is a problem and how to fix it. Cite t
 
 - [Principles for improving app accessibility](https://developer.android.com/guide/topics/ui/accessibility/principles): labels, touch targets, grouping and custom actions.
 - [Test your app's accessibility](https://developer.android.com/guide/topics/ui/accessibility/testing): what to test manually with TalkBack.
+- [Accessibility in Flutter](https://docs.flutter.dev/ui/accessibility): Accessibility in Flutter apps (semantics).
 - [Accessibility in Jetpack Compose](https://developer.android.com/develop/ui/compose/accessibility): semantics, content descriptions and merging in Compose apps.
 - [Build accessible apps](https://developer.android.com/guide/topics/ui/accessibility): the overview of Android accessibility.
 - [Get started on Android with TalkBack](https://support.google.com/accessibility/android/answer/6283677): how a screen reader user experiences an app.
