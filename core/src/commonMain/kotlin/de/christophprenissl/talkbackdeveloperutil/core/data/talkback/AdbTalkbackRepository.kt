@@ -3,6 +3,7 @@ package de.christophprenissl.talkbackdeveloperutil.core.data.talkback
 import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessStreamer
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.LoggedEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackStatus
@@ -44,7 +45,7 @@ class AdbTalkbackRepository(
         return connection.remote.focusedNode(ancestorDepth)
     }
 
-    override suspend fun events(serial: String): List<TalkbackEvent> = devices.of(serial).remote.events()
+    override suspend fun events(serial: String): List<LoggedEvent> = devices.of(serial).remote.events()
 
     override suspend fun clearEvents(serial: String) = devices.of(serial).remote.clearEvents()
 

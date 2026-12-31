@@ -5,7 +5,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.map
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
-import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.LoggedEvent
 
 class TalkbackRemote(private val shell: ShellExecutor) {
     companion object {
@@ -44,8 +44,8 @@ class TalkbackRemote(private val shell: ShellExecutor) {
     suspend fun focusedNode(ancestorDepth: Int): Outcome<FocusedNode?> =
         broadcast(FOCUSED_NODE, "--ei $ANCESTOR_DEPTH_EXTRA $ancestorDepth").map(RemoteEventParser::parseNode)
 
-    suspend fun events(): List<TalkbackEvent> =
-        RemoteEventParser.parseLogcat(shell.shell("logcat -d -v brief -s $LOG_TAG:I").stdout)
+    suspend fun events(): List<LoggedEvent> =
+        RemoteEventParser.parseLog(shell.shell("logcat -d -v time -s $LOG_TAG:I").stdout)
 
     suspend fun clearEvents() {
         shell.shell("logcat -c")

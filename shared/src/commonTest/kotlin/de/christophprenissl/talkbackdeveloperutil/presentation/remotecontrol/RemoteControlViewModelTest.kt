@@ -5,6 +5,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.AppSettings
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Device
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.LoggedEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.McpServerStatus
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
@@ -120,7 +121,7 @@ private class FakeTalkback : TalkbackRepository {
     override suspend fun focusedNode(serial: String, ancestorDepth: Int): Outcome<FocusedNode?> =
         Outcome.Success(focusedNode)
 
-    override suspend fun events(serial: String): List<TalkbackEvent> = emptyList()
+    override suspend fun events(serial: String): List<LoggedEvent> = emptyList()
 
     override suspend fun clearEvents(serial: String) = Unit
 

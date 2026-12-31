@@ -2,6 +2,7 @@ package de.christophprenissl.talkbackdeveloperutil.core.data.talkback
 
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CommandEffect
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.LoggedEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScrollPosition
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import kotlinx.serialization.json.Json
@@ -14,11 +15,16 @@ import kotlinx.serialization.json.jsonPrimitive
 
 object RemoteEventParser {
     private val format = Json { ignoreUnknownKeys = true }
+    private val LOG_TIME = Regex("""^\d\d-\d\d (\d\d:\d\d:\d\d\.\d{3})""")
     private val QUERY_NAMES = setOf(TalkbackRemote.SPEECH_STATE, TalkbackRemote.FOCUSED_NODE)
 
-    fun parseLogcat(output: String): List<TalkbackEvent> =
+    fun parseLogcat(output: String): List<TalkbackEvent> = parseLog(output).map { it.event }
+
+    fun parseLog(output: String): List<LoggedEvent> =
         output.lineSequence()
-            .mapNotNull { line -> decode(line) { it.toEvent() } }
+            .mapNotNull { line ->
+                decode(line) { it.toEvent() }?.let { LoggedEvent(it, LOG_TIME.find(line)?.groupValues?.get(1)) }
+            }
             .toList()
 
     fun parseNode(json: String): FocusedNode? = decode(json) { it.toFocusedNodeDomain() }

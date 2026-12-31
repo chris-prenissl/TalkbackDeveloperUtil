@@ -3,6 +3,7 @@ package de.christophprenissl.talkbackdeveloperutil.core.domain.usecase
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.Device
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.LoggedEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackStatus
@@ -33,7 +34,7 @@ class FakeTalkbackRepository(private val scope: CoroutineScope) : TalkbackReposi
     var speechAfterSend: List<Pair<Duration, String>> = emptyList()
     var focusAfterSend: FocusedNode? = null
     var eventsAfterSend: List<TalkbackEvent> = emptyList()
-    var events: List<TalkbackEvent> = emptyList()
+    var events: List<LoggedEvent> = emptyList()
     var status = TalkbackStatus(developerTalkbackInstalled = true, developerTalkbackEnabled = false, stockEnabled = true)
 
     override suspend fun connect(serial: String): Outcome<Unit> {
@@ -63,7 +64,7 @@ class FakeTalkbackRepository(private val scope: CoroutineScope) : TalkbackReposi
         return Outcome.Success(focusAfterSend)
     }
 
-    override suspend fun events(serial: String): List<TalkbackEvent> = events
+    override suspend fun events(serial: String): List<LoggedEvent> = events
 
     override suspend fun clearEvents(serial: String) {
         calls += "clearEvents $serial"

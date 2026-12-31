@@ -7,6 +7,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CheckedState
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CommandEffect
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.LoggedEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.NodeBounds
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScrollPosition
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
@@ -54,6 +55,17 @@ class TalkbackRemoteTest {
             Outcome.Success(false),
             remote("Broadcast completed: result=-1, data=\"performed=false\"").first.send(TalkbackCommand.Activate),
         )
+    }
+
+    @Test
+    fun eventsAreReadWithTheirTime() = runTest {
+        val [remote, _] = remote(
+            """
+            12-31 13:00:02.100 I/TalkbackRemote( 1): {"event":"speech","text":"New"}
+            """.trimIndent(),
+        )
+
+        assertEquals(listOf(LoggedEvent(TalkbackEvent.Speech("New"), "13:00:02.100")), remote.events())
     }
 
     @Test

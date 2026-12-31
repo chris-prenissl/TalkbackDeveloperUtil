@@ -3,6 +3,7 @@ package de.christophprenissl.talkbackdeveloperutil.mcp
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CommandEffect
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CommandResult
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.LoggedEvent
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 
 object ResultText {
@@ -17,9 +18,9 @@ object ResultText {
     fun of(node: FocusedNode): String =
         (listOf(node.simpleClassName ?: "unknown") + node.attributes.map { "${it.name}=\"${it.value}\"" }).joinToString(" ")
 
-    fun of(events: List<TalkbackEvent>): String =
+    fun of(events: List<LoggedEvent>): String =
         if (events.isEmpty()) "No events."
-        else events.joinToString("\n") { of(it) }
+        else events.joinToString("\n") { listOfNotNull(it.time, of(it.event)).joinToString(" ") }
 
     private fun summaryOf(result: CommandResult): String {
         val status = when (result.performed) {
