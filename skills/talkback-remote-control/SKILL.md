@@ -64,7 +64,7 @@ focused: Button ancestorIds="checkout_pay" contentDescription="Pay now" clickabl
 ```
 
 - The first word is the Android class. `id` is the element's own resource id, `ancestorIds` holds the id of its direct parent. `talkback_focused_element` with a higher `ancestor_depth` searches further up and lists the ids nearest first.
-- `text`, `contentDescription`, `stateDescription`, `roleDescription`, `hint` and `checked` appear only when the app provides them. `checked` is `true`, `false` or `partial`. `\n` inside a value is a line break.
+- `text`, `contentDescription`, `stateDescription`, `roleDescription`, `hint` and `checked` appear only when the app provides them. `checked` is `true`, `false` or `partial`. `descendantText` holds the texts of child elements, it is left out when the element has a `contentDescription`. `selected`, `actions`, `liveRegion` and `clickableAncestor` appear only when they apply; `clickableAncestor` means that a parent takes the click. `\n` inside a value is a line break.
 - `bounds` are screen pixels, left, top, right, bottom.
 - No `focused:` line means that focus did not move, or that the developer TalkBack on the device is too old and needs an update.
 

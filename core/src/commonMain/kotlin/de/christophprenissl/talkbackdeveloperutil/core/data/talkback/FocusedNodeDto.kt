@@ -23,6 +23,12 @@ internal data class FocusedNodeDto(
     val heading: Boolean = false,
     val enabled: Boolean = true,
     val checked: Int? = null,
+    val descendantText: String? = null,
+    val liveRegion: String? = null,
+    val selected: Boolean = false,
+    val accessibilityFocused: Boolean = false,
+    val clickableAncestor: Boolean = false,
+    val actions: List<String> = emptyList(),
 ) {
     fun toDomain() = FocusedNode(
         packageName = packageName,
@@ -40,6 +46,12 @@ internal data class FocusedNodeDto(
         isHeading = heading,
         isEnabled = enabled,
         checkedState = checked?.let(CheckedState::fromWireValue),
+        descendantText = descendantText,
+        liveRegion = liveRegion,
+        isSelected = selected,
+        isAccessibilityFocused = accessibilityFocused,
+        hasClickableAncestor = clickableAncestor,
+        actions = actions,
     )
 
     private fun nodeBounds(): NodeBounds? =
