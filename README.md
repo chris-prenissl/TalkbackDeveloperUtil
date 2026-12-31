@@ -317,7 +317,6 @@ Owner only for now: GitHub, Actions, **Release macOS**, Run workflow. Pick `patc
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to build, test and propose changes. The `main` branch is protected: changes come in through pull requests that the maintainer reviews.
 - [SECURITY.md](SECURITY.md): how to report a vulnerability.
-- [CHANGELOG.md](CHANGELOG.md): what changed per release.
 
 ## License
 
