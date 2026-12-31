@@ -5,8 +5,10 @@ import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessResul
 import de.christophprenissl.talkbackdeveloperutil.core.data.process.ProcessRunner
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CheckedState
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CommandEffect
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.NodeBounds
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScrollPosition
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import kotlin.test.Test
@@ -141,11 +143,15 @@ class TalkbackRemoteTest {
     }
 
     @Test
-    fun parsesHintsAndResults() {
+    fun parsesHintsResultsAndEffects() {
         val logcat = """
             {"event":"started","name":"activate"}
             {"event":"command","name":"activate","performed":false}
             {"event":"speech","text":"Double-tap to activate","hint":true}
+            {"event":"clicked"}
+            {"event":"scrolled"}
+            {"event":"scrolled","from":2,"to":8,"count":40}
+            {"event":"window","package":"com.example","title":"Details"}
         """.trimIndent()
 
         assertEquals(
@@ -153,6 +159,10 @@ class TalkbackRemoteTest {
                 TalkbackEvent.CommandStarted("activate"),
                 TalkbackEvent.CommandHandled("activate", performed = false),
                 TalkbackEvent.Speech("Double-tap to activate", isHint = true),
+                TalkbackEvent.EffectObserved(CommandEffect.Clicked),
+                TalkbackEvent.EffectObserved(CommandEffect.Scrolled()),
+                TalkbackEvent.EffectObserved(CommandEffect.Scrolled(ScrollPosition(3, 9, 40))),
+                TalkbackEvent.EffectObserved(CommandEffect.WindowChanged("Details")),
             ),
             RemoteEventParser.parseLogcat(logcat),
         )

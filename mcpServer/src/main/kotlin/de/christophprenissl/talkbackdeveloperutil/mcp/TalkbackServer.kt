@@ -52,7 +52,8 @@ fun createTalkbackServer(tools: TalkbackTools): Server {
     server.addTool(
         name = "talkback_command",
         description = "Perform a TalkBack screen reader action on the device, like the matching gesture, " +
-            "and return what TalkBack speaks in response, plus the focused element (class, id, label, state, bounds). Scroll commands are named by finger direction: " +
+            "and return whether TalkBack performed it, the observed effects (clicked, scrolled, window changed), what it speaks in response, " +
+            "and the focused element (class, id, label, state, bounds). performed alone does not prove that the app reacted, check the effects. Scroll commands are named by finger direction: " +
             "scroll_up moves the list forward, scroll_down back toward the top.",
         inputSchema = ToolSchema(
             properties = buildJsonObject {

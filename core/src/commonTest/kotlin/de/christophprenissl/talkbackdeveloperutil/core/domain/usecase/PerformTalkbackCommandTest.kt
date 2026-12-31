@@ -1,8 +1,10 @@
 package de.christophprenissl.talkbackdeveloperutil.core.domain.usecase
 
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CommandEffect
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.CommandResult
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.ScrollPosition
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import kotlin.test.Test
@@ -61,11 +63,34 @@ class PerformTalkbackCommandTest {
         val talkback = FakeTalkbackRepository(backgroundScope)
         talkback.eventsAfterSend = listOf(
             TalkbackEvent.Speech("Late answer to the previous command"),
+            TalkbackEvent.EffectObserved(CommandEffect.Clicked),
             TalkbackEvent.CommandStarted("next"),
         )
         talkback.speechAfterSend = listOf(100.milliseconds to "Search")
 
         assertEquals(Outcome.Success(CommandResult(listOf("Search"))), useCase(talkback)(TalkbackCommand.Next))
+    }
+
+    @Test
+    fun silentScrollReturnsBeforeTheTimeoutWithItsLastPosition() = runTest {
+        val latest = CommandEffect.Scrolled(ScrollPosition(3, 9, 40))
+        val talkback = FakeTalkbackRepository(backgroundScope)
+        talkback.sendOutcome = Outcome.Success(true)
+        talkback.eventsAfterSend = listOf(CommandEffect.Scrolled(), latest).map(TalkbackEvent::EffectObserved)
+
+        val outcome = useCase(talkback)(TalkbackCommand.ScrollUp)
+
+        assertEquals(Outcome.Success(CommandResult(performed = true, effects = listOf(latest))), outcome)
+        assertEquals(1000, currentTime)
+    }
+
+    @Test
+    fun commandThatWasNotPerformedDoesNotWaitForTheWholeTimeout() = runTest {
+        val talkback = FakeTalkbackRepository(backgroundScope)
+        talkback.sendOutcome = Outcome.Success(false)
+
+        assertEquals(Outcome.Success(CommandResult(performed = false)), useCase(talkback)(TalkbackCommand.ScrollUp))
+        assertEquals(1000, currentTime)
     }
 
     @Test

@@ -9,7 +9,7 @@ The `talkback` MCP server sends TalkBack actions to a device over `adb` and retu
 
 - `help`: the server's own guide with the tools, the command names and a typical walk through a screen. Call it when unsure.
 - `list_devices`: adb devices and emulators with state and model.
-- `talkback_command`: performs one action and returns the speech that follows and the element that received focus.
+- `talkback_command`: performs one action and returns whether TalkBack performed it, the observed effects, the speech that follows and the element that received focus.
 - `talkback_focused_element`: describes the element that has focus now. `ancestor_depth` sets how many levels of parents are searched for ids, 1 by default and 50 at most.
 - `talkback_events`: reads the buffered speech, focused elements and handled commands, oldest first. Pass `clear: true` to empty the buffer.
 
@@ -39,6 +39,21 @@ Pass these names as `command` to `talkback_command`.
 Scroll commands are named by finger direction: `scroll_up` moves a list forward, `scroll_down` moves it back toward the top. Use `page_forward` and `page_back` when direction would be ambiguous.
 
 `wait_ms` is the longest time to wait for speech after the command, 3000 by default. The call returns earlier once speech has settled. Raise it for slow screens.
+
+## The result
+
+The first line says what happened, `effects:` lists what the app reported.
+
+| Result                            | Meaning                                                                                     |
+|-----------------------------------|---------------------------------------------------------------------------------------------|
+| `performed`                       | TalkBack carried out the action                                                             |
+| `not performed`                   | TalkBack could not, for example there is nothing to scroll                                  |
+| `performed, … no effect observed` | TalkBack did its part, but no click, scroll, window change, speech or focus change followed |
+| `sent`                            | The developer TalkBack on the device is too old to report results, ask for an update        |
+
+`performed` alone does not prove that the app reacted. After `activate`, look for `clicked`, `window changed` or new speech. A control may still have changed silently, so read the screen again.
+
+Hints such as "Double-tap to activate" arrive late. They are listed under `hints:` or as `hint` in `talkback_events`, never as the answer to a command.
 
 ## The focused element
 

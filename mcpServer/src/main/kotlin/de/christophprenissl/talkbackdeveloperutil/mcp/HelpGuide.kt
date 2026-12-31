@@ -15,7 +15,7 @@ object HelpGuide {
 
         Tools
         - list_devices: connected devices and their state.
-        - talkback_command: performs one command, returns the speech and the focused element.
+        - talkback_command: performs one command, returns whether it was performed, the effects, the speech and the focused element.
         - talkback_focused_element: the element that has focus now. Raise ancestor_depth to get ids from further up.
         - talkback_events: buffered speech, focused elements and commands, oldest first.
         Pass serial when several devices are connected.
@@ -24,6 +24,12 @@ object HelpGuide {
         1. first_in_screen
         2. next, until the first element is spoken again
         3. activate to open a control, back to return
+
+        Read a result
+        - not performed: TalkBack refused, for example nothing to scroll.
+        - performed, no effect observed: TalkBack did its part but the app showed no reaction. After activate, check that the control works.
+        - effects: clicked, scrolled (with position when the app reports it), window changed.
+        - hints such as "Double-tap to activate" come late and are kept apart from the speech.
 
         Commands
         ${TalkbackCommand.entries.joinToString(", ") { it.wireName }}
@@ -37,6 +43,7 @@ object HelpGuide {
         - Tutorial covers the screen after an install: send back.
         - Nothing spoken: read talkback_events, speech can arrive late. Raise wait_ms on slow screens.
         - No focused element: focus did not move, or the developer TalkBack is outdated.
+        - Result says sent instead of performed: update the developer TalkBack.
 
         Agent skills for this server and for screen audits: npx skills add chris-prenissl/TalkbackDeveloperUtil
         Project: https://github.com/chris-prenissl/TalkbackDeveloperUtil
