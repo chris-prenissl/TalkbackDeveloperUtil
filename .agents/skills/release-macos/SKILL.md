@@ -27,5 +27,6 @@ Only the repository owner can run the workflow. The GitHub environment `release`
 - The certificate lives in a temporary keychain that only `codesign` and `security` can use. It is deleted at the end, also on failure.
 - Signing happens only with `-PmacSigningIdentity`. Notarization credentials come from the environment, never from Gradle properties.
 - `:desktopApp:notarizeDmg` does not support the configuration cache, hence `--no-configuration-cache`.
+- The native MCP server is compiled before any secret is available. The signing step only signs it (`:mcpServer:signNativeExecutable`) and puts it into the app again, because notarization rejects unsigned executables inside the app.
 - The next version comes from the highest `v*` tag.
 - `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.md` ship with every binary: Apache 2.0 needs the license, and the APK contains LGPL libraries.

@@ -180,6 +180,7 @@ jobs:
           trap 'hdiutil detach "$mount_point" -quiet || true' EXIT
           app=$(ls -d "$mount_point"/*.app | head -n 1)
           codesign --verify --deep --strict --verbose=2 "$app"
+          codesign --verify --strict --verbose=2 mcpServer/build/native/signed/talkback-mcp
           spctl --assess --type execute -vv "$app"
 
       - name: Remove signing keychain
