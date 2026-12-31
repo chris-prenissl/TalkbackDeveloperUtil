@@ -2,6 +2,7 @@ package de.christophprenissl.talkbackdeveloperutil.mcp
 
 import de.christophprenissl.talkbackdeveloperutil.core.domain.Outcome
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEventType
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetDevices
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetFocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
@@ -9,6 +10,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.ReadTalkba
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -22,6 +24,9 @@ class TalkbackTools(
     private val readEvents: ReadTalkbackEvents,
     private val getFocusedNode: GetFocusedNode,
 ) {
+    companion object {
+        const val DEFAULT_EVENT_LIMIT = 100
+    }
 
     suspend fun listDevices(): CallToolResult {
         val devices = getDevices()
@@ -41,11 +46,23 @@ class TalkbackTools(
         }
     }
 
-    suspend fun readEvents(arguments: JsonObject?): CallToolResult =
-        when (val outcome = readEvents(arguments.string("serial"), arguments.boolean("clear") == true)) {
+    suspend fun readEvents(arguments: JsonObject?): CallToolResult {
+        val typeNames = arguments.strings("types")
+        val types = typeNames.map { name ->
+            TalkbackEventType.fromWireName(name)
+                ?: return failure("Unknown type $name. Available: ${TalkbackEventType.entries.joinToString { it.wireName }}")
+        }
+        val outcome = readEvents(
+            serial = arguments.string("serial"),
+            clear = arguments.boolean("clear") == true,
+            types = types.ifEmpty { TalkbackEventType.entries }.toSet(),
+            limit = arguments.int("limit") ?: DEFAULT_EVENT_LIMIT,
+        )
+        return when (outcome) {
             is Outcome.Failure -> failure(outcome.message)
             is Outcome.Success -> text(ResultText.of(outcome.value))
         }
+    }
 
     suspend fun focusedElement(arguments: JsonObject?): CallToolResult {
         val ancestorDepth = arguments.int("ancestor_depth") ?: GetFocusedNode.DEFAULT_ANCESTOR_DEPTH
@@ -60,6 +77,9 @@ class TalkbackTools(
     private fun failure(message: String) = CallToolResult(content = listOf(TextContent(message)), isError = true)
 
     private fun JsonObject?.string(key: String): String? = this?.get(key)?.jsonPrimitive?.contentOrNull
+
+    private fun JsonObject?.strings(key: String): List<String> =
+        (this?.get(key) as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
 
     private fun JsonObject?.int(key: String): Int? = this?.get(key)?.jsonPrimitive?.intOrNull
 

@@ -1,6 +1,7 @@
 package de.christophprenissl.talkbackdeveloperutil.mcp
 
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackCommand
+import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEventType
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.GetFocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.usecase.PerformTalkbackCommand
 import io.modelcontextprotocol.kotlin.sdk.server.Server
@@ -88,13 +89,26 @@ fun createTalkbackServer(tools: TalkbackTools): Server {
     ) { request -> tools.focusedElement(request.arguments) }
     server.addTool(
         name = "talkback_events",
-        description = "Read the buffered TalkBack output: spoken text, focused elements and handled commands, oldest first.",
+        description = "Read the buffered TalkBack output with timestamps: speech, hints, focused elements, commands and effects, oldest first. " +
+            "Speech carries no app name, only focus does.",
         inputSchema = ToolSchema(
             properties = buildJsonObject {
                 serialProperty()
                 putJsonObject("clear") {
                     put("type", "boolean")
                     put("description", "After reading, hide everything read so far from later calls. The device log itself is kept.")
+                }
+                putJsonObject("types") {
+                    put("type", "array")
+                    put("description", "Only these kinds of events, default all.")
+                    putJsonObject("items") {
+                        put("type", "string")
+                        put("enum", JsonArray(TalkbackEventType.entries.map { JsonPrimitive(it.wireName) }))
+                    }
+                }
+                putJsonObject("limit") {
+                    put("type", "integer")
+                    put("description", "Return only the newest events, default ${TalkbackTools.DEFAULT_EVENT_LIMIT}.")
                 }
             },
         ),

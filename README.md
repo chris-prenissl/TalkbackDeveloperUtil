@@ -242,7 +242,7 @@ Put this in a `.mcp.json` in the project root:
 | `list_devices`             | Lists adb devices and emulators with state and model                                                                              |
 | `talkback_command`         | Performs one command from the table below and returns what TalkBack speaks and the focused element. Optional: `serial`, `wait_ms` |
 | `talkback_focused_element` | Describes the element that has focus now. Optional: `serial`, `ancestor_depth` (how far up to search for ids, default 1)          |
-| `talkback_events`          | Reads the buffered speech, focused elements and handled commands. Optional: `serial`, `clear`                                     |
+| `talkback_events`          | Reads buffered speech, hints, focus, commands and effects with their time. Optional: `serial`, `types`, `limit`, `clear`          |
 
 `talkback_command` accepts these commands:
 

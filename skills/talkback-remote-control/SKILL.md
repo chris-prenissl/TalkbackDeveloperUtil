@@ -11,7 +11,7 @@ The `talkback` MCP server sends TalkBack actions to a device over `adb` and retu
 - `list_devices`: adb devices and emulators with state and model.
 - `talkback_command`: performs one action and returns whether TalkBack performed it, the observed effects, the speech that follows and the element that received focus.
 - `talkback_focused_element`: describes the element that has focus now. `ancestor_depth` sets how many levels of parents are searched for ids, 1 by default and 50 at most.
-- `talkback_events`: reads the buffered speech, focused elements and handled commands, oldest first. Pass `clear: true` to empty the buffer.
+- `talkback_events`: reads the buffered speech, hints, focused elements, commands and effects with their time, oldest first. `types` and `limit` narrow it down, `clear: true` hides everything read so far from later calls.
 
 `talkback_command`, `talkback_focused_element` and `talkback_events` take an optional `serial`. It can be left out when exactly one device is connected.
 
