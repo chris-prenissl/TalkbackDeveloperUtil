@@ -15,6 +15,8 @@ class TalkbackRemote(private val shell: ShellExecutor) {
         private const val UNMUTE_SPEECH = "unmute_speech"
         private const val SPEECH_STATE = "speech_state"
         private const val FOCUSED_NODE = "focused_node"
+        private const val PERFORMED_REPLY = "performed=true"
+        private const val NOT_PERFORMED_REPLY = "performed=false"
         private const val ANCESTOR_DEPTH_EXTRA = "ancestor_depth"
         private const val SPEECH_MUTED_REPLY = "muted=true"
         private const val RESULT_OK = -1
@@ -24,7 +26,14 @@ class TalkbackRemote(private val shell: ShellExecutor) {
         private val BROADCAST_REPLY = Regex("""result=(-?\d+)(?:, data="(.*)")?""")
     }
 
-    suspend fun send(command: TalkbackCommand): Outcome<Unit> = broadcast(command.wireName).map { }
+    suspend fun send(command: TalkbackCommand): Outcome<Boolean?> =
+        broadcast(command.wireName).map { reply ->
+            when (reply) {
+                PERFORMED_REPLY -> true
+                NOT_PERFORMED_REPLY -> false
+                else -> null
+            }
+        }
 
     suspend fun setSpeechMuted(muted: Boolean): Outcome<Unit> =
         broadcast(if (muted) MUTE_SPEECH else UNMUTE_SPEECH).map { }

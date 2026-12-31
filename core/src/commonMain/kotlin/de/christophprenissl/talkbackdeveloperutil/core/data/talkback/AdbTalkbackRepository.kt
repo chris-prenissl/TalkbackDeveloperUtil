@@ -29,7 +29,7 @@ class AdbTalkbackRepository(
         if (connection(serial) != null) Outcome.Success(Unit)
         else Outcome.Failure("Could not open a live connection to $serial.")
 
-    override suspend fun send(serial: String, command: TalkbackCommand): Outcome<Unit> {
+    override suspend fun send(serial: String, command: TalkbackCommand): Outcome<Boolean?> {
         val connection = connection(serial)
             ?: return Outcome.Failure("Could not open a live connection to $serial.")
         return connection.remote.send(command)

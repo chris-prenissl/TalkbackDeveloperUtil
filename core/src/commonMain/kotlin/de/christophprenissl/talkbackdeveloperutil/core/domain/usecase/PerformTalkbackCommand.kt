@@ -59,10 +59,12 @@ class PerformTalkbackCommand(
                 }
             }
         }
-        val sent = talkbackRepository.send(serial, command)
-        if (sent is Outcome.Failure) {
-            collector.cancel()
-            return@coroutineScope sent
+        val performed = when (val sent = talkbackRepository.send(serial, command)) {
+            is Outcome.Failure -> {
+                collector.cancel()
+                return@coroutineScope sent
+            }
+            is Outcome.Success -> sent.value
         }
         withTimeoutOrNull(timeout) {
             spokenSignal.receive()
@@ -72,6 +74,6 @@ class PerformTalkbackCommand(
             }
         }
         collector.cancel()
-        Outcome.Success(CommandResult(spoken.toList(), focusedNode))
+        Outcome.Success(CommandResult(spoken.toList(), focusedNode, performed))
     }
 }

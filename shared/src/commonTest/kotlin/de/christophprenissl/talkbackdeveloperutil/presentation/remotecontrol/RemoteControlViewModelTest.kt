@@ -95,7 +95,7 @@ private class FakeTalkback : TalkbackRepository {
     private val eventFlow = MutableSharedFlow<TalkbackEvent>(extraBufferCapacity = 16)
 
     val calls = mutableListOf<String>()
-    var sendOutcome: Outcome<Unit> = Outcome.Success(Unit)
+    var sendOutcome: Outcome<Boolean?> = Outcome.Success(null)
     var muteOutcome: Outcome<Unit> = Outcome.Success(Unit)
     var signedWithAnotherKey = false
     var focusedNode: FocusedNode? = null
@@ -106,7 +106,7 @@ private class FakeTalkback : TalkbackRepository {
         return Outcome.Success(Unit)
     }
 
-    override suspend fun send(serial: String, command: TalkbackCommand): Outcome<Unit> {
+    override suspend fun send(serial: String, command: TalkbackCommand): Outcome<Boolean?> {
         calls += "send ${command.wireName}"
         if (sendOutcome is Outcome.Success) {
             focusedNode?.let { eventFlow.emit(TalkbackEvent.Focus(it)) }

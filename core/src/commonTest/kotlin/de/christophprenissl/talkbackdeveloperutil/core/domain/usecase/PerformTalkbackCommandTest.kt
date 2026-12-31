@@ -42,6 +42,14 @@ class PerformTalkbackCommandTest {
     }
 
     @Test
+    fun resultSaysWhetherTheCommandWasPerformed() = runTest {
+        val talkback = FakeTalkbackRepository(backgroundScope)
+        talkback.sendOutcome = Outcome.Success(false)
+
+        assertEquals(Outcome.Success(CommandResult(performed = false)), useCase(talkback)(TalkbackCommand.ScrollUp))
+    }
+
+    @Test
     fun returnsNothingSpokenAtTimeout() = runTest {
         val talkback = FakeTalkbackRepository(backgroundScope)
 

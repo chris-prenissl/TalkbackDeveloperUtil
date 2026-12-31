@@ -35,10 +35,22 @@ class TalkbackRemoteTest {
         val [remote, runner] = remote("Broadcast completed: result=-1, data=\"ok\"")
         val result = remote.send(TalkbackCommand.PreviousContainer)
 
-        assertEquals(Outcome.Success(Unit), result)
+        assertEquals(Outcome.Success(null), result)
         assertEquals(
             listOf("adb", "-s", "emu", "shell", "cmd activity broadcast -a com.android.talkback.remote.COMMAND --es command previous_container"),
             runner.commands.single(),
+        )
+    }
+
+    @Test
+    fun replySaysWhetherTheCommandWasPerformed() = runTest {
+        assertEquals(
+            Outcome.Success(true),
+            remote("Broadcast completed: result=-1, data=\"performed=true\"").first.send(TalkbackCommand.Activate),
+        )
+        assertEquals(
+            Outcome.Success(false),
+            remote("Broadcast completed: result=-1, data=\"performed=false\"").first.send(TalkbackCommand.Activate),
         )
     }
 
@@ -123,6 +135,20 @@ class TalkbackRemoteTest {
                 TalkbackEvent.CommandHandled("next"),
                 TalkbackEvent.Speech("Gmail, \"quoted\""),
                 TalkbackEvent.CommandRejected("bogus"),
+            ),
+            RemoteEventParser.parseLogcat(logcat),
+        )
+    }
+
+    @Test
+    fun parsesCommandResults() {
+        val logcat = """
+            {"event":"command","name":"activate","performed":false}
+        """.trimIndent()
+
+        assertEquals(
+            listOf(
+                TalkbackEvent.CommandHandled("activate", performed = false),
             ),
             RemoteEventParser.parseLogcat(logcat),
         )

@@ -29,7 +29,7 @@ class FakeTalkbackRepository(private val scope: CoroutineScope) : TalkbackReposi
 
     val calls = mutableListOf<String>()
     var connectOutcome: Outcome<Unit> = Outcome.Success(Unit)
-    var sendOutcome: Outcome<Unit> = Outcome.Success(Unit)
+    var sendOutcome: Outcome<Boolean?> = Outcome.Success(null)
     var speechAfterSend: List<Pair<Duration, String>> = emptyList()
     var focusAfterSend: FocusedNode? = null
     var events: List<TalkbackEvent> = emptyList()
@@ -40,7 +40,7 @@ class FakeTalkbackRepository(private val scope: CoroutineScope) : TalkbackReposi
         return connectOutcome
     }
 
-    override suspend fun send(serial: String, command: TalkbackCommand): Outcome<Unit> {
+    override suspend fun send(serial: String, command: TalkbackCommand): Outcome<Boolean?> {
         calls += "send $serial ${command.wireName}"
         if (sendOutcome is Outcome.Success) {
             scope.launch {

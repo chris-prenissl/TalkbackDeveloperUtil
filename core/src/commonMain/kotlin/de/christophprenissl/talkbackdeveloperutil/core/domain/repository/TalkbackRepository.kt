@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 interface TalkbackRepository {
     suspend fun connect(serial: String): Outcome<Unit>
 
-    suspend fun send(serial: String, command: TalkbackCommand): Outcome<Unit>
+    suspend fun send(serial: String, command: TalkbackCommand): Outcome<Boolean?>
 
     fun liveEvents(serial: String): Flow<TalkbackEvent>
 

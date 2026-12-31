@@ -4,6 +4,7 @@ import de.christophprenissl.talkbackdeveloperutil.core.domain.model.FocusedNode
 import de.christophprenissl.talkbackdeveloperutil.core.domain.model.TalkbackEvent
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -29,11 +30,11 @@ object RemoteEventParser {
     }
 
     private fun JsonObject.toEvent(): TalkbackEvent? =
-        when (this.content("event")) {
-            "speech" -> this.content("text")?.let(TalkbackEvent::Speech)
-            "focus" -> TalkbackEvent.Focus(this.toFocusedNodeDomain())
-            "command" -> this.content("name")?.let(TalkbackEvent::CommandHandled)
-            "rejected" -> this.content("name")?.let(TalkbackEvent::CommandRejected)
+        when (content("event")) {
+            "speech" -> content("text")?.let(TalkbackEvent::Speech)
+            "focus" -> TalkbackEvent.Focus(toFocusedNodeDomain())
+            "command" -> content("name")?.let { TalkbackEvent.CommandHandled(it, boolean("performed")) }
+            "rejected" -> content("name")?.let(TalkbackEvent::CommandRejected)
             else -> null
         }
 
@@ -41,4 +42,6 @@ object RemoteEventParser {
         format.decodeFromJsonElement<FocusedNodeDto>(this).toDomain()
 
     private fun JsonObject.content(key: String): String? = this[key]?.jsonPrimitive?.content
+
+    private fun JsonObject.boolean(key: String): Boolean? = this[key]?.jsonPrimitive?.booleanOrNull
 }
