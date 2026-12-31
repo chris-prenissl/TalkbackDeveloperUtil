@@ -194,7 +194,7 @@ jobs:
         run: |
           mkdir -p release
           cp "$DMG_PATH" "release/TalkbackDeveloperUtil-$VERSION-macos-arm64.dmg"
-          cp mcpServer/build/distributions/*.zip "release/talkback-mcp-$VERSION.zip"
+          cp mcpServer/build/distributions/talkback-mcp.zip "release/talkback-mcp-$VERSION-macos-arm64.zip"
           cp third_party/talkback/build/outputs/apk/phone/debug/talkback-phone-debug.apk "release/developer-talkback-$VERSION.apk"
           cp LICENSE NOTICE THIRD_PARTY_NOTICES.md release/
           (cd release && shasum -a 256 * > SHA256SUMS.txt)

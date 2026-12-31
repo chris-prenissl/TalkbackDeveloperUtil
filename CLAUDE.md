@@ -21,7 +21,7 @@ Paths are relative to the package root in the module's source set.
 | MCP configs per AI tool                                                     | `presentation/remotecontrol/McpClientConfigs.kt`                                    |
 | `:desktopApp`, window, packaging, bundled files                             | `desktopApp/build.gradle.kts`, `main.kt`                                            |
 | `:mcpServer`, stdio server                                                  | `mcp/TalkbackServer.kt` (tools), `TalkbackTools.kt`, `HelpGuide.kt`                 |
-| TalkBack APK task, coverage summary                                         | `buildSrc/`                                                                         |
+| TalkBack APK, native MCP, coverage                                          | `buildSrc/`                                                                         |
 | Dependencies and versions                                                   | `gradle/libs.versions.toml`                                                         |
 | User setup, MCP tools and commands                                          | `README.md`                                                                         |
 
@@ -42,7 +42,7 @@ Paths are relative to the package root in the module's source set.
 - MCP server: `./gradlew :mcpServer:installDist`, registered in `.mcp.json`
 - Installers: `./gradlew :desktopApp:packageDistributionForCurrentOS`
 
-Everything that runs or packages `:desktopApp` first builds TalkBack from the submodule (about a minute, then cached). `:core` tests and `:mcpServer` do not.
+Everything that runs or packages `:desktopApp` first builds TalkBack from the submodule (about a minute, then cached) and compiles the native MCP server (about a minute; the first time Gradle downloads GraalVM). `:mcpServer:installDist` compiles the server too, `:core` tests need neither.
 
 ## Rules
 
@@ -52,7 +52,7 @@ Everything that runs or packages `:desktopApp` first builds TalkBack from the su
 - UI files use `Dimens` and `Strings`, never literal `dp` values or texts. Text built by the view model stays in `presentation`.
 - View model commands take no lock, so clicks never wait for polling or speech.
 - In `:mcpServer`, stdout belongs to the protocol. Never print to it.
-- The MCP server needs Java 21 on the `PATH`.
+- The MCP server is a GraalVM native executable for Apple Silicon only. After changing its dependencies, run the built executable: reflection fails there at runtime, not at build time.
 - Every module applies the `jacoco` plugin, or the build fails.
 - Update `THIRD_PARTY_NOTICES.md` when a dependency or TalkBack library changes.
 - Never commit certificates, passwords, Apple credentials or changes to `local.properties`.

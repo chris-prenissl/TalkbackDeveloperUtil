@@ -28,7 +28,7 @@ _Kotlin Multiplatform_ | _Compose Multiplatform_ | _Koin_ | _adb_ | _TalkBack_ |
 | ------------ | --------------------------------------------------------------- | --------------------------------------------------------- |
 | For          | Clicking through a screen yourself                              | Letting an AI coding agent drive TalkBack                 |
 | Features     | A window with buttons, speech log, mute and setup               | The MCP server and the developer TalkBack, set up by hand |
-| Requirements | The macOS app, or Gradle and the Android SDK to run from source | `adb` and Java 21 (more if you build from source)         |
+| Requirements | The macOS app, or Gradle and the Android SDK to run from source | `adb` and a Mac with Apple Silicon                        |
 
 Both need `adb` and a device or emulator, see https://developer.android.com/tools/adb.
 
@@ -63,14 +63,14 @@ Prerequisites when running from source: Git, and the Android SDK with platform `
 
 ### Path 2: command line (MCP server and developer TalkBack only)
 
-No desktop app needed. You install the developer TalkBack on the device yourself and register the MCP server with your coding agent. Requires Java 21 on the `PATH` for the MCP server.
+No desktop app needed. You install the developer TalkBack on the device yourself and register the MCP server with your coding agent. The MCP server is a native executable for Macs with Apple Silicon.
 
 1. Get the two files.
-   - Released files: download `developer-talkback-<version>.apk` and `talkback-mcp-<version>.zip` from the [releases page](https://github.com/chris-prenissl/TalkbackDeveloperUtil/releases).
-   - From source (needs the prerequisites of path 1): clone with the submodule, then build both. The APK lands in `third_party/talkback/build/outputs/apk/phone/debug/talkback-phone-debug.apk` and the server in `mcpServer/build/install/talkback-mcp/`.
+   - Released files: download `developer-talkback-<version>.apk` and `talkback-mcp-<version>-macos-arm64.zip` from the [releases page](https://github.com/chris-prenissl/TalkbackDeveloperUtil/releases).
+   - From source (needs the prerequisites of path 1): clone with the submodule, then build both. The APK lands in `third_party/talkback/build/outputs/apk/phone/debug/talkback-phone-debug.apk` and the server in `mcpServer/build/distributions/talkback-mcp.zip`.
 
      ```bash
-     ./gradlew :desktopApp:buildDeveloperTalkbackApk :mcpServer:installDist
+     ./gradlew :desktopApp:buildDeveloperTalkbackApk :mcpServer:distZip
      ```
 
 2. Install the developer TalkBack and switch it on. Only one TalkBack can run at a time, so this replaces the stock one in the enabled list:
@@ -91,12 +91,12 @@ No desktop app needed. You install the developer TalkBack on the device yourself
    ```bash
    rm -rf ~/.talkback-developer-util/mcp/talkback-mcp
    mkdir -p ~/.talkback-developer-util/mcp
-   unzip talkback-mcp-<version>.zip -d ~/.talkback-developer-util/mcp
+   unzip talkback-mcp-<version>-macos-arm64.zip -d ~/.talkback-developer-util/mcp
    ```
 
 4. Register the server with your coding agent.
 
-   **Server does not connect?** Run `talkback-mcp/bin/talkback-mcp` in a terminal to see the reason. `UnsupportedClassVersionError` means Java is too old. talkback-mcp requires JAVA 21
+   **Server does not connect?** Run `talkback-mcp/bin/talkback-mcp` in a terminal to see the reason.
 
    Open the one you use:
 
@@ -296,7 +296,7 @@ npx skills add chris-prenissl/TalkbackDeveloperUtil
 | Desktop app                           | `./gradlew :desktopApp:run`                                                                                          |
 | Desktop app with hot reload           | `./gradlew :desktopApp:hotRun --auto`                                                                                |
 | Build only the developer TalkBack APK | `./gradlew :desktopApp:buildDeveloperTalkbackApk`                                                                    |
-| MCP server from source                | `./gradlew :mcpServer:installDist`, then run `mcpServer/build/install/talkback-mcp/bin/talkback-mcp` (needs Java 21) |
+| MCP server from source                | `./gradlew :mcpServer:installDist`, then run `mcpServer/build/install/talkback-mcp/bin/talkback-mcp`                 |
 | macOS app and DMG                     | `./gradlew :desktopApp:packageDmg` (output in `desktopApp/build/compose/binaries/main/`)                             |
 
 ### Structure
@@ -307,7 +307,7 @@ npx skills add chris-prenissl/TalkbackDeveloperUtil
 | `:shared`              | Compose UI and presentation (MVVM, one `onEvent` entry point) and the design system in `ui.theme`.                       |
 | `:desktopApp`          | Launcher and packaging. Bundles the developer TalkBack APK and the MCP server zip.                                       |
 | `:mcpServer`           | MCP server over stdio. Tools: `help`, `list_devices`, `talkback_command`, `talkback_focused_element`, `talkback_screen`, `talkback_screenshot`, `talkback_events`. |
-| `buildSrc`             | Gradle task that builds the TalkBack APK.                                                                                |
+| `buildSrc`             | Gradle tasks for the TalkBack APK and the native MCP server.                                                             |
 | `skills`               | Agent skills: how to use the MCP tools, and how to audit a screen with them.                                             |
 | `third_party/talkback` | Git submodule: [TalkBack fork](https://github.com/chris-prenissl/talkback) with a remote control hook.                   |
 

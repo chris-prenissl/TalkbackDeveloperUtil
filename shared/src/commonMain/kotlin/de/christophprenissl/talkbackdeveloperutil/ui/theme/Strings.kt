@@ -55,7 +55,6 @@ object Strings {
         const val TITLE = "MCP server"
         const val INSTALLED = "Installed"
         const val NOT_INSTALLED = "Not installed"
-        const val JAVA_HINT = "The server runs on your machine and needs Java 21 on the PATH of the AI tool."
         const val INTRO = "Add the server to your AI tool with one of these configs. Copy is available once the server is installed."
         const val CLOSE = "Close"
 

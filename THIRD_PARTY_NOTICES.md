@@ -43,6 +43,8 @@ Replacing a library under the LGPL: the APK is built from the public fork. Chang
 | Koin, Kotlin, kotlinx.coroutines, kotlinx.serialization | Apache License 2.0 | see above                                          |
 | SLF4J Simple                                            | MIT License        | https://www.slf4j.org                              |
 
+The native executable also contains parts of GraalVM Community Edition and OpenJDK, under the GNU General Public License 2 with the Classpath Exception: https://github.com/oracle/graal and https://github.com/openjdk/jdk.
+
 ## Apache License 2.0
 
 The full text is in the file `LICENSE`. In short, you may use, modify and redistribute the covered code, provided you keep the license and notices, and state your changes. The license gives no right to use the names, logos or trademarks of the authors.

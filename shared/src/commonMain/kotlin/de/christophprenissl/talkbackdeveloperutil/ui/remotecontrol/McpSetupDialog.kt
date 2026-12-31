@@ -86,7 +86,6 @@ private fun InstallSection(mcp: McpSetupItem, onInstall: () -> Unit) {
                 Text(mcp.installLabel, modifier = Modifier.padding(start = Dimens.ItemSpacing))
             }
         }
-        HelperText(Strings.Mcp.JAVA_HINT)
     }
 }
 

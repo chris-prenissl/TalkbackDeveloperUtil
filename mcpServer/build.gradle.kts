@@ -1,6 +1,8 @@
+import de.christophprenissl.talkbackdeveloperutil.buildlogic.BuildNativeExecutable
+
 plugins {
     alias(libs.plugins.kotlinJvm)
-    application
+    distribution
     jacoco
 }
 
@@ -8,16 +10,30 @@ kotlin {
     jvmToolchain(21)
 }
 
-application {
+val buildNativeExecutable = tasks.register<BuildNativeExecutable>("buildNativeExecutable") {
+    group = "build"
+    description = "Compiles the MCP server to a native executable for Apple Silicon."
+    classpath.from(tasks.jar, configurations.runtimeClasspath)
     mainClass = "de.christophprenissl.talkbackdeveloperutil.mcp.MainKt"
-    applicationName = "talkback-mcp"
+    reflectivePackages = listOf("io.modelcontextprotocol.kotlin.sdk.types")
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+        vendor = JvmVendorSpec.GRAAL_VM
+        nativeImageCapable = true
+    }
+    executable = layout.buildDirectory.file("native/talkback-mcp")
 }
 
 distributions {
     main {
+        distributionBaseName = "talkback-mcp"
         contents {
             from(rootProject.layout.projectDirectory) {
                 include("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md")
+            }
+            from(buildNativeExecutable) {
+                into("bin")
+                filePermissions { unix("755") }
             }
         }
     }
